@@ -24,6 +24,13 @@ import {
 } from "./data/progress";
 import { LevelConfig } from "./data/miniGameLevels";
 import { PLANETS, PlanetData } from "./data/planets";
+import {
+  getAudioSettings,
+  playSfx,
+  setAudioSettings,
+  startMusic,
+  unlockAudio,
+} from "./audio/sound";
 
 type Screen =
   | "cockpit"
@@ -51,6 +58,29 @@ export default function App() {
   const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
   const [, setToast] = useState<string | null>(null);
   const [activeLevel, setActiveLevel] = useState<LevelConfig | null>(null);
+  const [audio, setAudioState] = useState(() => getAudioSettings());
+
+  /* Музыка включается только после первого жеста — так требуют браузеры. */
+  useEffect(() => {
+    const wake = () => {
+      unlockAudio();
+      if (getAudioSettings().music) startMusic();
+    };
+    window.addEventListener("pointerdown", wake, { once: true });
+    window.addEventListener("keydown", wake, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+    };
+  }, []);
+
+  const toggleAudio = useCallback((key: "sound" | "music") => {
+    unlockAudio();
+    const next = setAudioSettings({ [key]: !getAudioSettings()[key] });
+    setAudioState(next);
+    if (key === "sound" && next.sound) playSfx("click");
+    if (next.music) startMusic();
+  }, []);
 
   const dayOffset = seekDate
     ? Math.round((seekDate.getTime() - currentDate.getTime()) / 86400000)
@@ -165,6 +195,18 @@ export default function App() {
     setScreen("cockpit");
   }, []);
 
+  /** Ваня не рассказывает сам — он подсказывает, где прочитать. */
+  const vanyaSpeech = useCallback(
+    (side: "up" | "right") => {
+      const where = side === "up" ? "в карточке выше" : "в карточке справа";
+      if (showSun) {
+        return `Здесь всё о самом Солнце — прочитай ${where}.`;
+      }
+      return `Здесь всё о планете ${selectedPlanet?.nameRu ?? ""} — прочитай ${where}.`;
+    },
+    [showSun, selectedPlanet]
+  );
+
   if (screen === "hangar") {
     return <TechHangar onClose={backToCockpit} />;
   }
@@ -213,7 +255,14 @@ export default function App() {
   }
 
   if (screen === "cockpit") {
-    return <Cockpit onGo={handleCockpitGo} rank={currentRank(progress)} />;
+    return (
+      <Cockpit
+        onGo={handleCockpitGo}
+        rank={currentRank(progress)}
+        audio={audio}
+        onToggleAudio={toggleAudio}
+      />
+    );
   }
 
   if (screen === "games") {
@@ -425,17 +474,16 @@ export default function App() {
 
       {/* Ваня появляется вместе с окнами информации */}
       {(showSun || selectedPlanet) && (
-        <div className="pointer-events-none absolute bottom-24 left-4 z-30 md:bottom-6">
-          <Vanya
-            mood="talk"
-            size={128}
-            speech={
-              showSun
-                ? "Это Солнце! Оно даёт свет и тепло всем планетам. Хочешь, расскажу интересный факт?"
-                : `Привет! Я Ваня. Это ${selectedPlanet?.nameRu}. Могу рассказать, что здесь интересного.`
-            }
-          />
-        </div>
+        <>
+          {/* мобильный: внизу слева, карточка сверху */}
+          <div className="pointer-events-none absolute bottom-24 left-2 z-10 md:hidden">
+            <Vanya mood="talk" size={104} speech={vanyaSpeech("up")} />
+          </div>
+          {/* десктоп: выглядывает из-за левого края карточки */}
+          <div className="pointer-events-none absolute top-20 right-[20.5rem] z-10 hidden md:block">
+            <Vanya mood="talk" size={124} speech={vanyaSpeech("right")} />
+          </div>
+        </>
       )}
 
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10">

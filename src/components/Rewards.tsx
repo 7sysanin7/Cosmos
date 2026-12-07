@@ -1,4 +1,4 @@
-import Vanya from "./Vanya";
+﻿import Vanya from "./Vanya";
 import {
   ACHIEVEMENTS,
   ProgressState,
@@ -9,6 +9,7 @@ import {
   rankProgress,
   starsTotal,
 } from "../data/progress";
+import { LEVELS_TOTAL } from "../data/miniGameLevels";
 
 interface Props {
   onClose: () => void;
@@ -130,7 +131,7 @@ export default function Rewards({ onClose, progress }: Props) {
         {/* Статистика */}
         <div className="atlas-panel mb-3 grid grid-cols-2 gap-3 p-3 md:grid-cols-4">
           {[
-            ["Уровней пройдено", `${levelsDone} / 60`],
+            ["Уровней пройдено", `${levelsDone} / ${LEVELS_TOTAL}`],
             ["Планет открыто", `${progress.planets.length} / 8`],
             ["Фактов прочитано", `${progress.facts}`],
             ["Станций квеста", `${progress.quest} / 11`],

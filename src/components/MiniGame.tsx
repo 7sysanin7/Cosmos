@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Vanya from "./Vanya";
 import { LevelConfig, factForPlanet } from "../data/miniGameLevels";
+import { playSfx, unlockAudio } from "../audio/sound";
 import {
   MAZE_LOCATIONS,
   buildMaze,
@@ -17,6 +18,35 @@ interface LabState {
   py: number;
 }
 
+interface BreakoutBrick {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  hp: number;
+  maxHp: number;
+  color: string;
+  alive: boolean;
+  bonus: boolean;
+}
+
+interface BreakoutState {
+  paddleX: number;
+  paddleW: number;
+  basePaddleW: number;
+  ballX: number;
+  ballY: number;
+  ballVX: number;
+  ballVY: number;
+  ballR: number;
+  bricks: BreakoutBrick[];
+  score: number;
+  lives: number;
+  maxLives: number;
+  partsLeft: number;
+  wideTimer: number;
+}
+
 interface Props {
   level: LevelConfig;
   onExit: () => void;
@@ -25,6 +55,58 @@ interface Props {
 
 const W = 720;
 const H = 440;
+
+/** Цвета плиток метеорного потока — в палитре атласа. */
+const BRICK_COLORS = ["#e8a33d", "#c89b6c", "#7fb3d5", "#e78fb3", "#8fd6b4", "#b39ddb"];
+
+/** Поле арканоида: сверху плотный поток метеоритов, снизу — платформа. */
+function buildBreakout(difficulty: number): BreakoutState {
+  const cols = 9;
+  const marginX = 46;
+  const gap = 8;
+  const brickW = (W - marginX * 2 - gap * (cols - 1)) / cols;
+  const brickH = 24;
+  const top = 62;
+  const rows = Math.min(6, 3 + Math.floor(difficulty / 2));
+
+  const bricks: BreakoutBrick[] = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const hp = r < Math.floor(rows / 3) ? 2 : 1;
+      bricks.push({
+        x: marginX + c * (brickW + gap),
+        y: top + r * (brickH + gap),
+        w: brickW,
+        h: brickH,
+        hp,
+        maxHp: hp,
+        color: BRICK_COLORS[(r + c) % BRICK_COLORS.length],
+        alive: true,
+        bonus: hp === 1 && (r + c * 2) % 7 === 0,
+      });
+    }
+  }
+
+  const basePaddleW = 116;
+  const maxLives = difficulty > 12 ? 2 : 3;
+
+  return {
+    paddleX: W / 2,
+    paddleW: basePaddleW,
+    basePaddleW,
+    ballX: W / 2,
+    ballY: H - 120,
+    ballVX: 155 * (Math.random() > 0.5 ? 1 : -1),
+    ballVY: -(205 + Math.min(120, difficulty * 9)),
+    ballR: 9,
+    bricks,
+    score: 0,
+    lives: maxLives,
+    maxLives,
+    partsLeft: bricks.length,
+    wideTimer: 0,
+  };
+}
 
 const quizBank: { q: string; options: string[]; answer: number }[] = [
   { q: "Какая планета ближе всех к Солнцу?", options: ["Венера", "Меркурий", "Марс"], answer: 1 },
@@ -41,6 +123,27 @@ const quizBank: { q: string; options: string[]; answer: number }[] = [
   { q: "Сколько суток на Земле длится год?", options: ["365", "30", "100"], answer: 0 },
 ];
 
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
 
 function drawVanya(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number, flip: boolean, frame: number) {
   ctx.save();
@@ -164,7 +267,13 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
       fire: 0,
       spawn: 0,
       mouseFire: false,
+      mouseX: W / 2,
+      breakout: level.kind === "dodge" ? buildBreakout(level.difficulty) : null,
     };
+    if (level.kind === "dodge") {
+      const bk = gameRef.current.breakout as BreakoutState;
+      setScore(bk.score);
+    }
     setScore(0);
     setQuizStep(0);
     setQuizRight(0);
@@ -214,6 +323,7 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
   const complete = useCallback(
     (stars: number) => {
       setState("win");
+      playSfx("win");
       onComplete(level, stars);
     },
     [level, onComplete]
@@ -388,32 +498,113 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
           );
         }
 
-        if (level.kind === "dodge") {
-          g.spawn = (g.spawn ?? 0) + dt;
-          const interval = Math.max(0.18, 0.7 - level.difficulty * 0.05);
-          if (g.spawn > interval) {
-            g.spawn = 0;
-            const side = Math.floor(Math.random() * 4);
-            const speed = 90 + level.difficulty * 30;
-            let x = 0;
-            let y = 0;
-            if (side === 0) { x = Math.random() * W; y = 40; }
-            if (side === 1) { x = Math.random() * W; y = H; }
-            if (side === 2) { x = 0; y = Math.random() * H; }
-            if (side === 3) { x = W; y = Math.random() * H; }
-            const ang = Math.atan2(g.vy - y, g.vx - x) + (Math.random() - 0.5) * 0.5;
-            g.meteors.push({ x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, r: 8 + Math.random() * 8 });
+        if (level.kind === "dodge" && g.breakout) {
+          const bk = g.breakout as BreakoutState;
+          /* клавиши двигают платформу; мышь имеет приоритет, пока её ведут */
+          const left = keys.current["arrowleft"] || keys.current["a"] || keys.current["ф"];
+          const right = keys.current["arrowright"] || keys.current["d"] || keys.current["в"];
+          if (left || right) {
+            const step = 520 * dt;
+            bk.paddleX += (right ? step : 0) - (left ? step : 0);
+            g.mouseX = bk.paddleX;
           }
-          for (const m of g.meteors) {
-            m.x += m.vx * dt;
-            m.y += m.vy * dt;
-            if (Math.hypot(m.x - g.vx, m.y - g.vy) < m.r + 16) {
+        }
+
+        if (level.kind === "dodge") {
+          const bk = g.breakout!;
+          /* платформа следует за мышью/клавишами */
+          const targetX = g.mouseX ?? bk.paddleX;
+          bk.paddleX += (targetX - bk.paddleX) * Math.min(1, dt * 12);
+          bk.paddleX = Math.max(bk.paddleW / 2, Math.min(W - bk.paddleW / 2, bk.paddleX));
+
+          /* мяч */
+          bk.ballX += bk.ballVX * dt;
+          bk.ballY += bk.ballVY * dt;
+
+          if (bk.ballX - bk.ballR < 0 || bk.ballX + bk.ballR > W) {
+            bk.ballVX *= -1;
+            bk.ballX = Math.max(bk.ballR, Math.min(W - bk.ballR, bk.ballX));
+            playSfx("bounce");
+          }
+          if (bk.ballY - bk.ballR < 34) {
+            bk.ballVY = Math.abs(bk.ballVY);
+            bk.ballY = 34 + bk.ballR;
+            playSfx("bounce");
+          }
+
+          /* отбивание платформой */
+          const paddleTop = H - 34;
+          if (
+            bk.ballVY > 0 &&
+            bk.ballY + bk.ballR >= paddleTop &&
+            bk.ballY - bk.ballR <= paddleTop + 18 &&
+            Math.abs(bk.ballX - bk.paddleX) <= bk.paddleW / 2 + bk.ballR
+          ) {
+            const hit = (bk.ballX - bk.paddleX) / (bk.paddleW / 2);
+            const speed = Math.hypot(bk.ballVX, bk.ballVY);
+            const angle = hit * 1.05;
+            bk.ballVX = Math.sin(angle) * speed;
+            bk.ballVY = -Math.abs(Math.cos(angle) * speed);
+            bk.ballY = paddleTop - bk.ballR;
+            playSfx("bounce");
+          }
+
+          /* потеря мяча */
+          if (bk.ballY - bk.ballR > H) {
+            bk.lives -= 1;
+            playSfx("lose");
+            if (bk.lives <= 0) {
               setState("lose");
+            } else {
+              bk.ballX = W / 2;
+              bk.ballY = H - 120;
+              bk.ballVX = 150 * (Math.random() > 0.5 ? 1 : -1);
+              bk.ballVY = -210;
+              bk.paddleW = bk.basePaddleW;
             }
           }
-          g.meteors = g.meteors.filter((m: any) => m.x > -60 && m.x < W + 60 && m.y > -60 && m.y < H + 60);
-          setScore(Math.floor(g.t));
-          if (g.t >= level.goal) complete(3);
+
+          /* столкновение с блоками метеоров */
+          for (const b of bk.bricks) {
+            if (!b.alive) continue;
+            const nearX = Math.max(b.x, Math.min(bk.ballX, b.x + b.w));
+            const nearY = Math.max(b.y, Math.min(bk.ballY, b.y + b.h));
+            const dist = Math.hypot(bk.ballX - nearX, bk.ballY - nearY);
+            if (dist > bk.ballR) continue;
+
+            const overlapX = bk.ballR - Math.abs(bk.ballX - (b.x + b.w / 2)) + b.w / 2;
+            const overlapY = bk.ballR - Math.abs(bk.ballY - (b.y + b.h / 2)) + b.h / 2;
+            if (overlapX / b.w < overlapY / b.h) bk.ballVX *= -1;
+            else bk.ballVY *= -1;
+
+            b.hp -= 1;
+            if (b.hp <= 0) {
+              b.alive = false;
+              bk.partsLeft = bk.bricks.filter((x: BreakoutBrick) => x.alive).length;
+              bk.score += 10;
+              setScore(bk.score);
+              playSfx("explode");
+              /* бонус: платформа расширяется на время */
+              if (b.bonus) {
+                bk.paddleW = Math.min(bk.basePaddleW * 1.7, W * 0.45);
+                bk.wideTimer = 4.5;
+              }
+            } else {
+              playSfx("coin");
+            }
+            break;
+          }
+
+          /* возвращаем платформу к обычному размеру */
+          if (bk.wideTimer > 0) {
+            bk.wideTimer -= dt;
+            if (bk.wideTimer <= 0) bk.paddleW = bk.basePaddleW;
+          }
+
+          if (bk.partsLeft <= 0) {
+            const ratio = (bk.lives - 1) / Math.max(1, bk.maxLives - 1);
+            complete(ratio > 0.6 ? 3 : ratio > 0.2 ? 2 : 1);
+          }
         }
 
         /* Победа в лабиринте проверяется по достижению шлюза,
@@ -688,16 +879,61 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
         ctx.restore();
       }
 
-      if (level.kind === "dodge") {
-        for (const m of g.meteors) {
-          ctx.fillStyle = "#a0684a";
-          ctx.strokeStyle = "#5c3a28";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      if (level.kind === "dodge" && g.breakout) {
+        const bk = g.breakout as BreakoutState;
+
+        /* плитки метеорного потока */
+        for (const b of bk.bricks) {
+          if (!b.alive) continue;
+          const grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+          grad.addColorStop(0, b.color);
+          grad.addColorStop(1, "rgba(10,15,22,0.55)");
+          ctx.fillStyle = grad;
+          ctx.strokeStyle = b.hp < b.maxHp ? "#f2ede3" : "rgba(242,237,227,0.35)";
+          ctx.lineWidth = b.hp < b.maxHp ? 2 : 1;
+          roundRect(ctx, b.x, b.y, b.w, b.h, 6);
           ctx.fill();
           ctx.stroke();
+          /* крапинки «метеорита» */
+          ctx.fillStyle = "rgba(10,15,22,0.28)";
+          ctx.beginPath();
+          ctx.arc(b.x + b.w * 0.32, b.y + b.h * 0.42, 2.2, 0, Math.PI * 2);
+          ctx.arc(b.x + b.w * 0.66, b.y + b.h * 0.62, 3, 0, Math.PI * 2);
+          ctx.fill();
+          if (b.bonus) {
+            ctx.fillStyle = "#fff6e6";
+            ctx.font = "bold 10px system-ui";
+            ctx.textAlign = "center";
+            ctx.fillText("+", b.x + b.w / 2, b.y + b.h / 2 + 4);
+            ctx.textAlign = "left";
+          }
         }
+
+        /* платформа */
+        const px = bk.paddleX - bk.paddleW / 2;
+        const py = H - 34;
+        const pg = ctx.createLinearGradient(px, py, px, py + 16);
+        pg.addColorStop(0, "#ffe6a8");
+        pg.addColorStop(1, "#c89b6c");
+        ctx.fillStyle = pg;
+        roundRect(ctx, px, py, bk.paddleW, 14, 7);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(10,15,22,0.5)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        /* мяч со свечением */
+        const halo = ctx.createRadialGradient(bk.ballX, bk.ballY, 1, bk.ballX, bk.ballY, bk.ballR * 3);
+        halo.addColorStop(0, "rgba(232,163,61,0.55)");
+        halo.addColorStop(1, "rgba(232,163,61,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(bk.ballX, bk.ballY, bk.ballR * 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff6e6";
+        ctx.beginPath();
+        ctx.arc(bk.ballX, bk.ballY, bk.ballR, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       if (level.kind !== "quiz" && level.kind !== "roadHome" && level.kind !== "maze") {
@@ -711,13 +947,18 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
       ctx.font = "bold 13px system-ui";
       ctx.textAlign = "left";
       const hud =
-        level.kind === "dodge"
-          ? `Продержись: ${score} / ${level.goal} с`
+        level.kind === "dodge" && g.breakout
+          ? `Очки: ${score} · осталось плиток: ${g.breakout.partsLeft}`
           : `Сбито: ${score} / ${level.goal}`;
       ctx.fillText(hud, 14, 22);
       ctx.textAlign = "right";
       ctx.fillStyle = "#e8a33d";
-      ctx.fillText(`Уровень ${level.index}`, W - 14, 22);
+      if (level.kind === "dodge" && g.breakout) {
+        const lives = "❤".repeat(Math.max(0, g.breakout.lives));
+        ctx.fillText(lives || "—", W - 14, 22);
+      } else {
+        ctx.fillText(`Уровень ${level.index}`, W - 14, 22);
+      }
 
       raf = requestAnimationFrame(tick);
     };
@@ -727,7 +968,9 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
   }, [state, level, complete, score, quizList, quizStep]);
 
   const start = () => {
+    unlockAudio();
     reset();
+    playSfx("ui");
     setState(level.kind === "quiz" ? "play" : "play");
   };
 
@@ -742,9 +985,11 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
               <p className="mt-1 text-[12px] text-[#b8afa2]">{scenario.arrival}</p>
             )}
           </div>
-          <button type="button" onClick={onExit} className="atlas-button">
-            ← Назад к уровням
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={onExit} className="atlas-button">
+              ← Назад к уровням
+            </button>
+          </div>
         </div>
 
         {level.kind === "quiz" ? (
@@ -786,7 +1031,15 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
               width={W}
               height={H}
               className="h-auto w-full cursor-crosshair rounded"
-              onPointerDown={() => {
+              onPointerMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const relX = ((e.clientX - rect.left) / rect.width) * W;
+                gameRef.current.mouseX = Math.max(0, Math.min(W, relX));
+              }}
+              onPointerDown={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const relX = ((e.clientX - rect.left) / rect.width) * W;
+                gameRef.current.mouseX = Math.max(0, Math.min(W, relX));
                 if (level.kind === "roadHome") gameRef.current.mouseFire = true;
               }}
               onPointerUp={() => {
@@ -803,7 +1056,7 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
           <p className="max-w-lg text-[11px] leading-4 text-[#b8afa2]">
             {level.kind === "roadHome" && "← → или A D — уклоняйся, Space — стрелять. Сбей все цели."}
             {level.kind === "maze" && "Доведи Ваню до зелёного выхода в правом верхнем углу."}
-            {level.kind === "dodge" && "Уклоняйся от метеоров. Продержись нужное время."}
+            {level.kind === "dodge" && "Отбивай мяч платформой и разбей весь метеорный поток. Мышь или стрелки — движение."}
             {level.kind === "quiz" && "Выбери ответ мышью или клавишами 1–3."}
           </p>
           <div className="flex gap-2">

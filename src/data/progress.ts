@@ -3,6 +3,8 @@
  * Одна точка правды для кабины, игровой палубы и экрана наград.
  */
 
+import { LEVELS_TOTAL } from "./miniGameLevels";
+
 export interface ProgressState {
   /** Уровень → число звёзд (1..3). */
   levels: Record<number, number>;
@@ -123,11 +125,11 @@ export const ACHIEVEMENTS: Achievement[] = [
   },
   {
     id: "all-levels",
-    name: "Все 60 уровней",
+    name: "Все уровни",
     icon: "🏅",
     about: "Пройти все уровни всех мини-игр",
     xp: 40,
-    check: (p) => levelsDone(p) >= 60,
+    check: (p) => levelsDone(p) >= LEVELS_TOTAL,
   },
   {
     id: "three-stars",

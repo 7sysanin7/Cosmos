@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { PLANETS, PlanetData, SUN_DATA } from "../data/planets";
 import { QUEST_STOPS } from "../data/quest";
 
@@ -18,6 +18,8 @@ export type CockpitDest =
 interface CockpitProps {
   onGo: (dest: CockpitDest) => void;
   rank?: { name: string; icon: string } | null;
+  audio?: { sound: boolean; music: boolean };
+  onToggleAudio?: (key: "sound" | "music") => void;
 }
 
 const NAV: { id: CockpitDest["kind"]; icon: string; title: string; hint: string; color: string }[] = [
@@ -28,7 +30,7 @@ const NAV: { id: CockpitDest["kind"]; icon: string; title: string; hint: string;
   { id: "astrolabe", icon: "🕰️", title: "Астролябия", hint: "День и ночь на небе", color: "yellow" },
   { id: "quest", icon: "🎮", title: "Космический квест", hint: "Вопросы и факты", color: "emerald" },
   { id: "hangar", icon: "🛰️", title: "Войти на станцию / в корабль", hint: "Станция, шаттл, ракета, спутник", color: "sky" },
-  { id: "games", icon: "⭐", title: "Игровая палуба с Ваней", hint: "4 игры · 60 уровней", color: "rose" },
+  { id: "games", icon: "⭐", title: "Игровая палуба с Ваней", hint: "4 игры · 80 уровней", color: "rose" },
   { id: "rewards", icon: "🏆", title: "Награды и звания", hint: "Достижения, звёзды, звание", color: "amber" },
 ];
 
@@ -42,7 +44,7 @@ const COLOR_CLASSES: Record<string, { ring: string; glow: string; text: string }
   sky: { ring: "border-stone-400/40 hover:border-stone-300/80", glow: "from-stone-400/20", text: "text-stone-200" },
 };
 
-export default function Cockpit({ onGo, rank }: CockpitProps) {
+export default function Cockpit({ onGo, rank, audio, onToggleAudio }: CockpitProps) {
   const [now, setNow] = useState(new Date());
   const [fuel, setFuel] = useState(82);
 
@@ -153,15 +155,35 @@ export default function Cockpit({ onGo, rank }: CockpitProps) {
           Выбери пластину атласа — и отправляйся в путь
         </p>
       </div>
-      <button
-        type="button"
-        onClick={() => onGo({ kind: "rewards" })}
-        className="atlas-panel absolute right-3 top-3 z-20 flex items-center gap-2 px-2.5 py-1.5 text-[12px] text-[#f2ede3] transition hover:bg-[#1a2530] md:right-5 md:top-5"
-        aria-label="Открыть награды и звания"
-      >
-        <span className="text-base">🏆</span>
-        <span className="hidden sm:inline">Награды</span>
-      </button>
+      <div className="absolute right-3 top-3 z-20 flex items-center gap-2 md:right-5 md:top-5">
+        <button
+          type="button"
+          onClick={() => onToggleAudio?.("sound")}
+          className="atlas-panel flex items-center gap-1.5 px-2 py-1.5 text-[12px] text-[#f2ede3] transition hover:bg-[#1a2530]"
+          aria-label={audio?.sound ? "Выключить звуки" : "Включить звуки"}
+          title={audio?.sound ? "Звуки включены" : "Звуки выключены"}
+        >
+          <span className="text-base">{audio?.sound ? "🔊" : "🔇"}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onToggleAudio?.("music")}
+          className="atlas-panel flex items-center gap-1.5 px-2 py-1.5 text-[12px] text-[#f2ede3] transition hover:bg-[#1a2530]"
+          aria-label={audio?.music ? "Выключить музыку" : "Включить музыку"}
+          title={audio?.music ? "Музыка включена" : "Музыка выключена"}
+        >
+          <span className="text-base">{audio?.music ? "🎵" : "🎶"}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onGo({ kind: "rewards" })}
+          className="atlas-panel flex items-center gap-2 px-2.5 py-1.5 text-[12px] text-[#f2ede3] transition hover:bg-[#1a2530]"
+          aria-label="Открыть награды и звания"
+        >
+          <span className="text-base">🏆</span>
+          <span className="hidden sm:inline">Награды</span>
+        </button>
+      </div>
 
       {/* пластины атласа */}
       <div className="relative z-10 mx-auto mt-4 grid max-w-4xl grid-cols-2 gap-2.5 px-3 pb-3 md:mt-6 md:grid-cols-3 md:gap-4 md:px-6">

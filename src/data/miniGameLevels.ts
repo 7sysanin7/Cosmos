@@ -45,7 +45,7 @@ export const LEVELS_TOTAL = 60;
 
 export function buildLevels(): LevelConfig[] {
   const levels: LevelConfig[] = [];
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < KINDS.length; k++) {
     for (let i = 0; i < CYCLE; i++) {
       const kind = KINDS[k % KINDS.length];
       const difficulty = 1 + (i / (CYCLE - 1)) * 4;
@@ -102,8 +102,8 @@ export const GAMES: { kind: MiniGameKind; name: string; icon: string; about: str
     kind: "dodge",
     name: "Метеорный поток",
     icon: "☄️",
-    about: "Ваня пробирается между метеорами. Продержись нужное время.",
-    controls: "Стрелки / WASD — движение, мышь — вести Ваню",
+    about: "Отбивай мяч платформой и разбей весь метеорный поток. За плитку — очки.",
+    controls: "Мышь или стрелки / A D — двигать платформу",
   },
 ];
 
