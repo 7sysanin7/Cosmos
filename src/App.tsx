@@ -215,7 +215,7 @@ export default function App() {
           <div className="text-left">
             <p className="text-xs font-medium text-white">{useRealPositions ? "Реальные позиции" : "Анимация"}</p>
           </div>
-          <div className={`relative w-9 h-5 rounded-full transition-colors ${useRealPositions ? "bg-indigo-500" : "bg-gray-600"}`}>
+          <div className={`relative w-9 h-5 rounded-full transition-colors ${useRealPositions ? "bg-indigo-400" : "bg-gray-600"}`}>
             <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all shadow ${useRealPositions ? "left-[18px]" : "left-0.5"}`} />
           </div>
         </button>
@@ -264,23 +264,6 @@ export default function App() {
       {selectedPlanet && !showSun && (
         <div className="absolute top-20 right-4 z-20">
           <PlanetInfo planet={selectedPlanet} onClose={() => setSelectedPlanet(null)} />
-        </div>
-      )}
-
-      {hoveredPlanet && !selectedPlanet && !showSun && (
-        <div className="absolute top-36 right-4 z-20">
-          <div className="planet-info-card px-4 py-3">
-            <div className="flex items-center gap-2">
-              <div
-                className="w-6 h-6 rounded-full"
-                style={{ background: `radial-gradient(circle at 35% 35%, ${hoveredPlanet.gradient[0]}, ${hoveredPlanet.gradient[1]})` }}
-              />
-              <div>
-                <p className="text-sm font-medium text-white">{hoveredPlanet.nameRu}</p>
-                <p className="text-xs text-gray-400">Нажмите для подробностей</p>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 

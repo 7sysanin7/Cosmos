@@ -26,6 +26,8 @@ export default function Controls({
         onClick={onTogglePlay}
         className={`control-btn ${isPlaying ? "active" : ""}`}
         title={isPlaying ? "Пауза" : "Воспроизведение"}
+        aria-label={isPlaying ? "Пауза" : "Воспроизведение"}
+        aria-pressed={isPlaying}
       >
         {isPlaying ? (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
@@ -50,6 +52,8 @@ export default function Controls({
             key={option.value}
             onClick={() => onSpeedChange(option.value)}
             className={`speed-btn ${speed === option.value ? "active" : ""}`}
+            aria-pressed={speed === option.value}
+            aria-label={`Скорость ${option.label}`}
           >
             {option.label}
           </button>

@@ -183,8 +183,8 @@ export default function Cockpit({ onGo }: CockpitProps) {
           </div>
         </div>
 
-        <p className="mt-2 text-center text-[10px] leading-relaxed text-gray-600">
-          {SUN_DATA.name} · данные по план��там основаны на открытых источниках; масштабы на схемах условные.
+        <p className="mt-2 text-center text-[10px] leading-relaxed text-gray-400">
+          {SUN_DATA.name} · данные по планетам основаны на открытых источниках; масштабы на схемах условные.
         </p>
       </div>
     </div>
