@@ -1,9 +1,9 @@
 import { useState, useRef, useCallback, useMemo } from "react";
-import { BRIGHT_STARS, CONSTELLATIONS, Star } from "../data/spaceMap";
+import { BRIGHT_STARS, Star } from "../data/spaceMap";
 import { ZODIAC, ZodiacSign } from "../data/zodiac";
 import { horoscopeFor } from "../data/zodiacHoroscope";
 import Vanya from "./Vanya";
-import ConstellationArt from "./ConstellationArt";
+import ConstellationsLayer, { detailForConstellation } from "./ConstellationsLayer";
 
 type ViewMode = "constellations" | "zodiac";
 
@@ -148,99 +148,14 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
           className="absolute inset-0 transition-transform duration-100"
           style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
         >
-          {viewMode === "constellations" &&
-            CONSTELLATIONS.map((constellation) => {
-              const isHovered = hoveredConstellation === constellation.name;
-              return (
-                <div key={constellation.name}>
-                  {/* Рисунок созвездия: подсвечивается при наведении */}
-                  <ConstellationArt
-                    name={constellation.name}
-                    active={isHovered}
-                    box={constellationArtStyle(constellation)}
-                  />
-                  <svg className="pointer-events-none absolute inset-0 h-full w-full">
-                    <defs>
-                      <filter id={`glow-${constellation.name}`} x="-50%" y="-50%" width="200%" height="200%">
-                        <feGaussianBlur stdDeviation={isHovered ? 3 : 1.5} result="b" />
-                        <feMerge>
-                          <feMergeNode in="b" />
-                          <feMergeNode in="SourceGraphic" />
-                        </feMerge>
-                      </filter>
-                    </defs>
-                    {constellation.lines.map(([from, to], i) => (
-                      <line
-                        key={i}
-                        x1={`${constellation.stars[from][0]}%`}
-                        y1={`${constellation.stars[from][1]}%`}
-                        x2={`${constellation.stars[to][0]}%`}
-                        y2={`${constellation.stars[to][1]}%`}
-                        stroke={isHovered ? "rgba(232,163,61,0.9)" : "rgba(200,155,108,0.38)"}
-                        strokeWidth={isHovered ? 2 : 1.1}
-                        strokeLinecap="round"
-                        strokeDasharray="200"
-                        strokeDashoffset={isHovered ? 0 : 200}
-                        style={{ transition: "stroke-dashoffset 600ms ease-out, stroke 200ms" }}
-                      />
-                    ))}
-                  </svg>
-                  {constellation.stars.map(([x, y], i) => (
-                    <div
-                      key={i}
-                      className={`constellation-star group/star absolute cursor-pointer rounded-full transition-all duration-200 hover:scale-125 ${
-                        selectedConstellation === constellation.name ? "scale-110" : ""
-                      }`}
-                      style={{
-                        left: `${x}%`,
-                        top: `${y}%`,
-                        width: isHovered ? 15 : 8,
-                        height: isHovered ? 15 : 8,
-                        transform: "translate(-50%, -50%)",
-                        animationDelay: `${(i * 0.43 + constellation.name.length * 0.17) % 3.2}s`,
-                        background: isHovered
-                          ? "radial-gradient(circle, #fff8dc 0%, #e8a33d 70%)"
-                          : "radial-gradient(circle, #fff6e0 0%, #d8b98a 75%)",
-                        boxShadow: isHovered
-                          ? "0 0 18px rgba(232,163,61,0.95), 0 0 6px #fff8dc"
-                          : "0 0 6px rgba(200,155,108,0.5)",
-                      }}
-                      onMouseEnter={() => setHoveredConstellation(constellation.name)}
-                      onMouseLeave={() => setHoveredConstellation(null)}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedConstellation(
-                          selectedConstellation === constellation.name ? null : constellation.name
-                        );
-                      }}
-                    />
-                  ))}
-                  <div
-                    className="pointer-events-none absolute"
-                    style={{
-                      left: `${constellation.stars[0][0]}%`,
-                      top: `${Math.max(14, constellation.stars[0][1] - 7)}%`,
-                      transform: "translate(-50%, -50%)",
-                    }}
-                  >
-                    <div
-                      className={`text-center transition-opacity ${isHovered ? "opacity-100" : "opacity-75"}`}
-                    >
-                      <span className="text-xl drop-shadow-[0_0_6px_rgba(232,163,61,0.5)]">{constellation.icon}</span>
-                      <p
-                        className="mt-0.5 whitespace-nowrap text-[11px] font-semibold"
-                        style={{
-                          color: isHovered ? PALETTE.accent : PALETTE.soft,
-                          textShadow: "0 0 3px #070b11, 0 0 4px #070b11",
-                        }}
-                      >
-                        {constellation.nameRu}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+          {viewMode === "constellations" && (
+            <ConstellationsLayer
+              hoveredId={hoveredConstellation}
+              selectedId={selectedConstellation}
+              onHover={setHoveredConstellation}
+              onSelect={setSelectedConstellation}
+            />
+          )}
 
           {viewMode === "zodiac" && (
             <svg className="absolute inset-0 h-full w-full">
@@ -543,21 +458,22 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
         <div className="atlas-panel absolute bottom-6 left-4 z-30 max-w-sm p-4">
           {(() => {
             const key = selectedConstellation ?? hoveredConstellation;
-            const c = CONSTELLATIONS.find((x) => x.name === key);
-            if (!c) return null;
-            const isPinned = selectedConstellation === c.name;
+            const d = key ? detailForConstellation(key) : null;
+            if (!d) return null;
+            const { c, description, funFact } = d;
+            const isPinned = selectedConstellation === c.id;
             const starNames = BRIGHT_STARS.filter((s) => s.constellation === c.nameRu);
             return (
               <>
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-3xl drop-shadow-[0_0_8px_rgba(232,163,61,0.6)]">{c.icon}</span>
+                    <span className="text-2xl drop-shadow-[0_0_8px_rgba(232,163,61,0.6)]">✦</span>
                     <div>
                       <h3 className="atlas-heading text-xl font-bold" style={{ color: PALETTE.text }}>
                         {c.nameRu}
                       </h3>
-                      <p className="text-[12px]" style={{ color: PALETTE.muted }}>
-                        {c.name} · звёзд на схеме: {c.stars.length}
+                      <p className="text-[13px]" style={{ color: PALETTE.muted }}>
+                        {c.id} · звёзд на схеме: {c.stars.length}
                       </p>
                     </div>
                   </div>
@@ -573,13 +489,13 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                 </div>
 
                 <p className="text-[14px] leading-6" style={{ color: PALETTE.soft }}>
-                  {c.description}
+                  {description}
                 </p>
 
                 <div className="mt-3 rounded border border-[#c89b6c]/30 bg-[#0e151d]/80 p-2.5">
                   <p className="atlas-eyebrow">что заметить</p>
                   <p className="mt-1 text-[14px] leading-6" style={{ color: PALETTE.accent }}>
-                    💡 {c.funFact}
+                    💡 {funFact}
                   </p>
                   {starNames.length > 0 && (
                     <p className="mt-2 text-[13px] leading-5" style={{ color: PALETTE.soft }}>
@@ -610,25 +526,6 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
-}
-
-function constellationArtStyle(c: { stars: [number, number][] }) {
-  const xs = c.stars.map((s) => s[0]);
-  const ys = c.stars.map((s) => s[1]);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
-  const padX = Math.max(3, (maxX - minX) * 0.35);
-  const padY = Math.max(3, (maxY - minY) * 0.45);
-  const left = Math.max(0, minX - padX);
-  const top = Math.max(0, minY - padY);
-  return {
-    left,
-    top,
-    width: Math.min(100 - left, maxX - minX + padX * 2),
-    height: Math.min(100 - top, maxY - minY + padY * 2),
-  };
 }
 
 function buildZodiacRing() {
