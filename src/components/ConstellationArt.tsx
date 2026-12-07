@@ -205,8 +205,9 @@ export default function ConstellationArt({ name, active, className = "", box }: 
               height: `${box.height}%`,
             }
           : { inset: 0 }),
-        opacity: active ? 0.95 : 0.42,
-        filter: active ? "drop-shadow(0 0 12px rgba(232,163,61,0.35))" : "none",
+        opacity: active ? 1 : 0.72,
+        filter: active ? "drop-shadow(0 0 14px rgba(232,163,61,0.55))" : "drop-shadow(0 0 6px rgba(200,155,108,0.25))",
+        transition: "opacity 300ms ease, filter 300ms ease",
       }}
     >
       <Shape id={`art-${uid}`} active={active} />

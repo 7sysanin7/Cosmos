@@ -43,6 +43,7 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
   const [selectedZodiac, setSelectedZodiac] = useState<ZodiacSign | null>(null);
   const [tooltip, setTooltip] = useState<TooltipInfo | null>(null);
   const [hoveredConstellation, setHoveredConstellation] = useState<string | null>(null);
+  const [selectedConstellation, setSelectedConstellation] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -105,7 +106,7 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 overflow-hidden" style={{ background: PALETTE.bg }}>
       {/* Небо атласа: мягкие туманности и координатная сетка */}
-      <div className="pointer-events-none absolute inset-0">
+      <div className="pointer-events-none absolute inset-0 sky-drift">
         <div
           className="absolute inset-0"
           style={{ background: "radial-gradient(ellipse at 50% 42%, #16202b 0%, #0c131a 52%, #070b11 100%)" }}
@@ -175,27 +176,43 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                         y1={`${constellation.stars[from][1]}%`}
                         x2={`${constellation.stars[to][0]}%`}
                         y2={`${constellation.stars[to][1]}%`}
-                        stroke={isHovered ? "rgba(232,163,61,0.85)" : "rgba(200,155,108,0.32)"}
-                        strokeWidth={isHovered ? 1.8 : 1}
+                        stroke={isHovered ? "rgba(232,163,61,0.9)" : "rgba(200,155,108,0.38)"}
+                        strokeWidth={isHovered ? 2 : 1.1}
                         strokeLinecap="round"
+                        strokeDasharray="200"
+                        strokeDashoffset={isHovered ? 0 : 200}
+                        style={{ transition: "stroke-dashoffset 600ms ease-out, stroke 200ms" }}
                       />
                     ))}
                   </svg>
                   {constellation.stars.map(([x, y], i) => (
                     <div
                       key={i}
-                      className="absolute cursor-pointer rounded-full transition-transform duration-150 hover:scale-150"
+                      className={`constellation-star group/star absolute cursor-pointer rounded-full transition-all duration-200 hover:scale-125 ${
+                        selectedConstellation === constellation.name ? "scale-110" : ""
+                      }`}
                       style={{
                         left: `${x}%`,
                         top: `${y}%`,
-                        width: isHovered ? 13 : 10,
-                        height: isHovered ? 13 : 10,
+                        width: isHovered ? 15 : 8,
+                        height: isHovered ? 15 : 8,
                         transform: "translate(-50%, -50%)",
-                        background: isHovered ? "#ffe6a8" : "#fdf7ea",
-                        boxShadow: `0 0 ${isHovered ? 16 : 8}px rgba(232,163,61,${isHovered ? 0.8 : 0.45})`,
+                        animationDelay: `${(i * 0.43 + constellation.name.length * 0.17) % 3.2}s`,
+                        background: isHovered
+                          ? "radial-gradient(circle, #fff8dc 0%, #e8a33d 70%)"
+                          : "radial-gradient(circle, #fff6e0 0%, #d8b98a 75%)",
+                        boxShadow: isHovered
+                          ? "0 0 18px rgba(232,163,61,0.95), 0 0 6px #fff8dc"
+                          : "0 0 6px rgba(200,155,108,0.5)",
                       }}
                       onMouseEnter={() => setHoveredConstellation(constellation.name)}
                       onMouseLeave={() => setHoveredConstellation(null)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedConstellation(
+                          selectedConstellation === constellation.name ? null : constellation.name
+                        );
+                      }}
                     />
                   ))}
                   <div
@@ -522,24 +539,60 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
-      {viewMode === "constellations" && hoveredConstellation && (
-        <div className="atlas-panel absolute bottom-6 left-4 z-30 max-w-xs p-4">
+      {viewMode === "constellations" && (hoveredConstellation || selectedConstellation) && (
+        <div className="atlas-panel absolute bottom-6 left-4 z-30 max-w-sm p-4">
           {(() => {
-            const c = CONSTELLATIONS.find((x) => x.name === hoveredConstellation);
+            const key = selectedConstellation ?? hoveredConstellation;
+            const c = CONSTELLATIONS.find((x) => x.name === key);
             if (!c) return null;
+            const isPinned = selectedConstellation === c.name;
+            const starNames = BRIGHT_STARS.filter((s) => s.constellation === c.nameRu);
             return (
               <>
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="text-2xl">{c.icon}</span>
-                  <h3 className="atlas-heading text-lg font-bold" style={{ color: PALETTE.text }}>
-                    {c.nameRu}
-                  </h3>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-3xl drop-shadow-[0_0_8px_rgba(232,163,61,0.6)]">{c.icon}</span>
+                    <div>
+                      <h3 className="atlas-heading text-xl font-bold" style={{ color: PALETTE.text }}>
+                        {c.nameRu}
+                      </h3>
+                      <p className="text-[12px]" style={{ color: PALETTE.muted }}>
+                        {c.name} · звёзд на схеме: {c.stars.length}
+                      </p>
+                    </div>
+                  </div>
+                  {isPinned && (
+                    <button
+                      onClick={() => setSelectedConstellation(null)}
+                      className="text-[#8a8378] transition hover:text-[#f2ede3]"
+                      aria-label="Снять выбор созвездия"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
-                <p className="text-[13px] leading-5" style={{ color: PALETTE.soft }}>
+
+                <p className="text-[14px] leading-6" style={{ color: PALETTE.soft }}>
                   {c.description}
                 </p>
-                <p className="mt-2 text-[11px] leading-5" style={{ color: PALETTE.accent }}>
-                  💡 {c.funFact}
+
+                <div className="mt-3 rounded border border-[#c89b6c]/30 bg-[#0e151d]/80 p-2.5">
+                  <p className="atlas-eyebrow">что заметить</p>
+                  <p className="mt-1 text-[14px] leading-6" style={{ color: PALETTE.accent }}>
+                    💡 {c.funFact}
+                  </p>
+                  {starNames.length > 0 && (
+                    <p className="mt-2 text-[13px] leading-5" style={{ color: PALETTE.soft }}>
+                      Яркие звёзды:{" "}
+                      <span style={{ color: PALETTE.text }}>{starNames.map((s) => s.nameRu).join(", ")}</span>
+                    </p>
+                  )}
+                </div>
+
+                <p className="mt-2 text-[12px] leading-4" style={{ color: PALETTE.muted }}>
+                  {isPinned
+                    ? "Наведи на другую фигуру, чтобы сравнить."
+                    : "Нажми на звезду, чтобы закрепить карточку."}
                 </p>
               </>
             );

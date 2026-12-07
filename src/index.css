@@ -285,6 +285,34 @@
     50% { opacity: 1; }
   }
 
+  /* Мерцание звёзд созвездия: разная фаза, чтобы не мигали синхронно. */
+  .constellation-star {
+    animation: constellationTwinkle 3.2s ease-in-out infinite;
+  }
+
+  @keyframes constellationTwinkle {
+    0%, 100% { opacity: 0.75; filter: brightness(1); }
+    50% { opacity: 1; filter: brightness(1.45); }
+  }
+
+  /* Медленное вращение идёт от локального нуля — видно, что небо живое. */
+  @keyframes slowDrift {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(0.35deg) scale(1.004); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+
+  .sky-drift {
+    animation: slowDrift 48s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .constellation-star,
+    .sky-drift {
+      animation: none;
+    }
+  }
+
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
