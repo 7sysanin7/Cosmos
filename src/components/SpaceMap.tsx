@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useMemo } from "react";
 import { BRIGHT_STARS, CONSTELLATIONS, DEEP_SPACE_OBJECTS, Star } from "../data/spaceMap";
 import { ZODIAC, ZodiacSign } from "../data/zodiac";
+import Vanya from "./Vanya";
 
 type ViewMode = "constellations" | "zodiac" | "deepSpace";
 
@@ -11,10 +12,29 @@ interface TooltipInfo {
 }
 
 const TABS: { id: ViewMode; label: string; icon: string }[] = [
-  { id: "constellations", label: "Созвездия", icon: "⭐" },
-  { id: "zodiac", label: "Зодиак", icon: "♈" },
+  { id: "constellations", label: "Созвездия", icon: "✦" },
+  { id: "zodiac", label: "Зодиак", icon: "♋" },
   { id: "deepSpace", label: "Глубокий космос", icon: "🌌" },
 ];
+
+/** Палитра атласа: тёплая латунь и янтарь вместо холодного синего неона. */
+const PALETTE = {
+  bg: "#0a0f16",
+  plate: "#131c26",
+  text: "#f2ede3",
+  soft: "#b8afa2",
+  muted: "#8a8378",
+  accent: "#e8a33d",
+  brass: "#c89b6c",
+};
+
+function starHue(name: string): string {
+  if (name === "Betelgeuse" || name === "Antares" || name === "Aldebaran") return "#ff8a5c";
+  if (name === "Rigel" || name === "Spica" || name === "Deneb") return "#bcd6ff";
+  if (name === "Vega" || name === "Sirius" || name === "Fomalhaut") return "#eef4ff";
+  if (name === "Arcturus" || name === "Capella" || name === "Pollux") return "#ffd27a";
+  return "#fff6e6";
+}
 
 export default function SpaceMap({ onClose }: { onClose: () => void }) {
   const [viewMode, setViewMode] = useState<ViewMode>("constellations");
@@ -30,12 +50,13 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
 
   const stars = useMemo(() => {
     const list = [];
-    for (let i = 0; i < 420; i++) {
+    for (let i = 0; i < 520; i++) {
       list.push({
         x: Math.random() * 100,
         y: Math.random() * 100,
-        size: Math.random() * 1.5 + 0.3,
-        opacity: Math.random() * 0.5 + 0.2,
+        size: Math.random() * 1.6 + 0.3,
+        opacity: Math.random() * 0.45 + 0.18,
+        warm: Math.random() > 0.75,
       });
     }
     return list;
@@ -76,33 +97,36 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
     return 2;
   };
 
-  const getStarColor = (star: Star) => {
-    if (star.name === "Betelgeuse" || star.name === "Antares" || star.name === "Aldebaran") return "#ff6644";
-    if (star.name === "Rigel" || star.name === "Spica" || star.name === "Deneb") return "#aaccff";
-    if (star.name === "Vega" || star.name === "Sirius" || star.name === "Fomalhaut") return "#ddeeff";
-    if (star.name === "Arcturus" || star.name === "Capella" || star.name === "Pollux") return "#ffcc66";
-    if (star.hasExoplanet) return "#88ff88";
-    return "#ffffff";
-  };
-
+  const getStarColor = (star: Star) => (star.hasExoplanet ? "#9ad97f" : starHue(star.name));
 
   const zodiacRing = useMemo(() => buildZodiacRing(), []);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#050510] overflow-hidden">
-      <div
-        className="absolute inset-0"
-        style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-      >
+    <div className="fixed inset-0 z-50 overflow-hidden" style={{ background: PALETTE.bg }}>
+      {/* Небо атласа: мягкие туманности и координатная сетка */}
+      <div className="pointer-events-none absolute inset-0">
+        <div
+          className="absolute inset-0"
+          style={{ background: "radial-gradient(ellipse at 50% 42%, #16202b 0%, #0c131a 52%, #070b11 100%)" }}
+        />
+        <div
+          className="absolute inset-0 opacity-[0.14]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(200,155,108,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(200,155,108,0.5) 1px, transparent 1px)",
+            backgroundSize: "84px 84px",
+          }}
+        />
         {stars.map((star, i) => (
-          <div
+          <span
             key={i}
-            className="absolute rounded-full bg-white"
+            className="absolute rounded-full"
             style={{
               left: `${star.x}%`,
               top: `${star.y}%`,
               width: star.size,
               height: star.size,
+              background: star.warm ? "#ffe0b0" : "#f2ede3",
               opacity: star.opacity,
             }}
           />
@@ -127,7 +151,16 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
               const isHovered = hoveredConstellation === constellation.name;
               return (
                 <div key={constellation.name}>
-                  <svg className="absolute inset-0 w-full h-full pointer-events-none">
+                  <svg className="pointer-events-none absolute inset-0 h-full w-full">
+                    <defs>
+                      <filter id={`glow-${constellation.name}`} x="-50%" y="-50%" width="200%" height="200%">
+                        <feGaussianBlur stdDeviation={isHovered ? 3 : 1.5} result="b" />
+                        <feMerge>
+                          <feMergeNode in="b" />
+                          <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                      </filter>
+                    </defs>
                     {constellation.lines.map(([from, to], i) => (
                       <line
                         key={i}
@@ -135,31 +168,50 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                         y1={`${constellation.stars[from][1]}%`}
                         x2={`${constellation.stars[to][0]}%`}
                         y2={`${constellation.stars[to][1]}%`}
-                        stroke={isHovered ? "rgba(100, 180, 255, 0.65)" : "rgba(100, 180, 255, 0.22)"}
-                        strokeWidth={isHovered ? "2" : "1"}
+                        stroke={isHovered ? "rgba(232,163,61,0.85)" : "rgba(200,155,108,0.32)"}
+                        strokeWidth={isHovered ? 1.8 : 1}
+                        strokeLinecap="round"
                       />
                     ))}
                   </svg>
                   {constellation.stars.map(([x, y], i) => (
                     <div
                       key={i}
-                      className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-blue-200 shadow-lg shadow-blue-400/50 cursor-pointer hover:scale-150 transition-transform"
-                      style={{ left: `${x}%`, top: `${y}%` }}
+                      className="absolute cursor-pointer rounded-full transition-transform duration-150 hover:scale-150"
+                      style={{
+                        left: `${x}%`,
+                        top: `${y}%`,
+                        width: isHovered ? 13 : 10,
+                        height: isHovered ? 13 : 10,
+                        transform: "translate(-50%, -50%)",
+                        background: isHovered ? "#ffe6a8" : "#fdf7ea",
+                        boxShadow: `0 0 ${isHovered ? 16 : 8}px rgba(232,163,61,${isHovered ? 0.8 : 0.45})`,
+                      }}
                       onMouseEnter={() => setHoveredConstellation(constellation.name)}
                       onMouseLeave={() => setHoveredConstellation(null)}
                     />
                   ))}
                   <div
-                    className="absolute pointer-events-none"
+                    className="pointer-events-none absolute"
                     style={{
                       left: `${constellation.stars[0][0]}%`,
-                      top: `${constellation.stars[0][1] - 8}%`,
-                      transform: "translateX(-50%)",
+                      top: `${Math.max(14, constellation.stars[0][1] - 7)}%`,
+                      transform: "translate(-50%, -50%)",
                     }}
                   >
-                    <div className={`text-center transition-opacity ${isHovered ? "opacity-100" : "opacity-70"}`}>
-                      <span className="text-2xl">{constellation.icon}</span>
-                      <p className="text-xs text-blue-200 font-medium whitespace-nowrap mt-1">{constellation.nameRu}</p>
+                    <div
+                      className={`text-center transition-opacity ${isHovered ? "opacity-100" : "opacity-75"}`}
+                    >
+                      <span className="text-xl drop-shadow-[0_0_6px_rgba(232,163,61,0.5)]">{constellation.icon}</span>
+                      <p
+                        className="mt-0.5 whitespace-nowrap text-[11px] font-semibold"
+                        style={{
+                          color: isHovered ? PALETTE.accent : PALETTE.soft,
+                          textShadow: "0 0 3px #070b11, 0 0 4px #070b11",
+                        }}
+                      >
+                        {constellation.nameRu}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -167,59 +219,70 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
             })}
 
           {viewMode === "zodiac" && (
-            <svg className="absolute inset-0 w-full h-full">
+            <svg className="absolute inset-0 h-full w-full">
               <ellipse
                 cx="50%"
                 cy="50%"
                 rx="34%"
                 ry="34%"
                 fill="none"
-                stroke="rgba(129,140,248,0.18)"
-                strokeWidth="1"
-                strokeDasharray="4 8"
+                stroke="rgba(200,155,108,0.28)"
+                strokeWidth="1.5"
+                strokeDasharray="3 9"
               />
-              {zodiacRing.map(({ sign, cx, cy, points, isSelected }) => (
-                <g key={sign.id}>
-                  {sign.lines.map(([from, to], i) => (
-                    <line
-                      key={i}
-                      x1={`${cx + (points[from][0] - 0.5) * 9}%`}
-                      y1={`${cy + (points[from][1] - 0.5) * 9}%`}
-                      x2={`${cx + (points[to][0] - 0.5) * 9}%`}
-                      y2={`${cy + (points[to][1] - 0.5) * 9}%`}
-                      stroke={isSelected ? "rgba(165,180,252,0.95)" : "rgba(140,160,255,0.45)"}
-                      strokeWidth={isSelected ? 2 : 1}
-                    />
-                  ))}
-                  {points.map(([px, py], i) => (
-                    <circle
-                      key={i}
-                      cx={`${cx + (px - 0.5) * 9}%`}
-                      cy={`${cy + (py - 0.5) * 9}%`}
-                      r={isSelected ? 3 : 2}
-                      fill={isSelected ? "#e0e7ff" : "#b9c2ff"}
-                    />
-                  ))}
-                </g>
-              ))}
+              <ellipse cx="50%" cy="50%" rx="33%" ry="33%" fill="none" stroke="rgba(200,155,108,0.3)" strokeWidth="1" />
+              <ellipse cx="50%" cy="50%" rx="35%" ry="35%" fill="none" stroke="rgba(200,155,108,0.16)" strokeWidth="1" />
+              {zodiacRing.map(({ sign, cx, cy, points }) => {
+                const isSelected = selectedZodiac?.id === sign.id;
+                return (
+                  <g key={sign.id}>
+                    {sign.lines.map(([from, to], i) => (
+                      <line
+                        key={i}
+                        x1={`${cx + (points[from][0] - 0.5) * 9}%`}
+                        y1={`${cy + (points[from][1] - 0.5) * 9}%`}
+                        x2={`${cx + (points[to][0] - 0.5) * 9}%`}
+                        y2={`${cy + (points[to][1] - 0.5) * 9}%`}
+                        stroke={isSelected ? "rgba(232,163,61,0.95)" : "rgba(200,155,108,0.42)"}
+                        strokeWidth={isSelected ? 1.8 : 1}
+                      />
+                    ))}
+                    {points.map(([px, py], i) => (
+                      <circle
+                        key={i}
+                        cx={`${cx + (px - 0.5) * 9}%`}
+                        cy={`${cy + (py - 0.5) * 9}%`}
+                        r={isSelected ? 3 : 2}
+                        fill={isSelected ? "#ffe6a8" : "#f2ede3"}
+                      />
+                    ))}
+                  </g>
+                );
+              })}
             </svg>
           )}
 
           {viewMode === "zodiac" &&
-            zodiacRing.map(({ sign, cx, cy }) => (
-              <button
-                key={sign.id}
-                type="button"
-                onClick={() => setSelectedZodiac(selectedZodiac?.id === sign.id ? null : sign)}
-                className="absolute flex flex-col items-center"
-                style={{ left: `${cx}%`, top: `${cy + 6}%`, transform: "translate(-50%, 0)" }}
-                aria-label={`Созвездие ${sign.nameRu}`}
-              >
-                <span className="rounded-full bg-black/40 px-2 py-0.5 text-[11px] text-amber-100 backdrop-blur">
+            zodiacRing.map(({ sign, cx, cy }) => {
+              const isSelected = selectedZodiac?.id === sign.id;
+              return (
+                <button
+                  key={sign.id}
+                  type="button"
+                  onClick={() => setSelectedZodiac(isSelected ? null : sign)}
+                  className={`absolute flex flex-col items-center rounded-full border px-2 py-0.5 text-[11px] transition ${
+                    isSelected
+                      ? "border-[#e8a33d] bg-[#e8a33d]/20 text-[#ffe6a8]"
+                      : "border-[#c89b6c]/30 bg-[#0e151d]/85 text-[#f2ede3] hover:border-[#e8a33d]"
+                  }`}
+                  style={{ left: `${cx}%`, top: `${cy + 6}%`, transform: "translate(-50%, 0)" }}
+                  aria-label={`Созвездие ${sign.nameRu}`}
+                  aria-pressed={isSelected}
+                >
                   {sign.symbol} {sign.nameRu}
-                </span>
-              </button>
-            ))}
+                </button>
+              );
+            })}
 
           {viewMode === "constellations" &&
             BRIGHT_STARS.map((star) => {
@@ -229,22 +292,28 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
               return (
                 <div
                   key={star.name}
-                  className="absolute cursor-pointer group"
+                  className="group absolute cursor-pointer"
                   style={{ left: `${star.x}%`, top: `${star.y}%`, transform: "translate(-50%, -50%)" }}
                   onClick={(e) => {
                     e.stopPropagation();
                     setSelectedStar(star);
                   }}
                   onMouseEnter={(e) => {
-                    const rect = (e.target as HTMLElement).getBoundingClientRect();
+                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                     setTooltip({
                       x: rect.left + rect.width / 2,
                       y: rect.top,
                       content: (
                         <div className="text-center">
-                          <p className="font-bold text-white">{star.nameRu}</p>
-                          <p className="text-xs text-stone-400">{star.name}</p>
-                          {star.hasExoplanet && <p className="text-xs text-green-400 mt-1">🪐 Есть экзопланеты!</p>}
+                          <p className="font-bold" style={{ color: PALETTE.text }}>
+                            {star.nameRu}
+                          </p>
+                          <p className="text-[11px]" style={{ color: PALETTE.muted }}>
+                            {star.name}
+                          </p>
+                          {star.hasExoplanet && (
+                            <p className="mt-1 text-[11px] text-[#9ad97f]">🪐 Есть экзопланеты!</p>
+                          )}
                         </div>
                       ),
                     });
@@ -252,19 +321,22 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                   onMouseLeave={() => setTooltip(null)}
                 >
                   <div
-                    className="rounded-full transition-all duration-200 group-hover:scale-150"
+                    className="rounded-full transition-transform duration-200 group-hover:scale-150"
                     style={{
                       width: size * 2,
                       height: size * 2,
                       backgroundColor: color,
-                      boxShadow: `0 0 ${size * 2}px ${color}, 0 0 ${size * 4}px ${color}44`,
+                      boxShadow: `0 0 ${size * 1.8}px ${color}, 0 0 ${size * 3.6}px ${color}55`,
                     }}
                   />
                   {star.hasExoplanet && (
-                    <div className="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                    <div className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#9ad97f] animate-pulse" />
                   )}
                   {(isSelected || star.magnitude < 1) && (
-                    <p className="absolute top-full left-1/2 -translate-x-1/2 mt-1 text-[10px] text-stone-300 whitespace-nowrap">
+                    <p
+                      className="absolute left-1/2 mt-1 -translate-x-1/2 whitespace-nowrap text-[10px]"
+                      style={{ color: PALETTE.soft, textShadow: "0 0 3px #070b11, 0 0 4px #070b11" }}
+                    >
                       {star.nameRu}
                     </p>
                   )}
@@ -276,27 +348,38 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
             DEEP_SPACE_OBJECTS.map((obj) => (
               <div
                 key={obj.name}
-                className="absolute cursor-pointer group"
+                className="group absolute cursor-pointer"
                 style={{ left: `${obj.x}%`, top: `${obj.y}%`, transform: "translate(-50%, -50%)" }}
                 onMouseEnter={(e) => {
-                  const rect = (e.target as HTMLElement).getBoundingClientRect();
+                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                   setTooltip({
                     x: rect.left + rect.width / 2,
                     y: rect.top,
                     content: (
-                      <div className="text-center max-w-48">
+                      <div className="max-w-48 text-center">
                         <p className="text-lg">{obj.icon}</p>
-                        <p className="font-bold text-white">{obj.name}</p>
-                        <p className="text-xs text-stone-400">{obj.nameEn}</p>
-                        <p className="text-xs text-blue-300 mt-1">{obj.info}</p>
+                        <p className="font-bold" style={{ color: PALETTE.text }}>
+                          {obj.name}
+                        </p>
+                        <p className="text-[11px]" style={{ color: PALETTE.muted }}>
+                          {obj.nameEn}
+                        </p>
+                        <p className="mt-1 text-[11px]" style={{ color: PALETTE.accent }}>
+                          {obj.info}
+                        </p>
                       </div>
                     ),
                   });
                 }}
                 onMouseLeave={() => setTooltip(null)}
               >
-                <div className="text-2xl animate-pulse">{obj.icon}</div>
-                <p className="text-[10px] text-stone-300 text-center whitespace-nowrap mt-1">{obj.name}</p>
+                <div className="text-2xl transition-transform duration-200 group-hover:scale-125">{obj.icon}</div>
+                <p
+                  className="mt-1 whitespace-nowrap text-center text-[10px]"
+                  style={{ color: PALETTE.soft, textShadow: "0 0 3px #070b11" }}
+                >
+                  {obj.name}
+                </p>
               </div>
             ))}
         </div>
@@ -304,23 +387,25 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
 
       {tooltip && (
         <div
-          className="fixed z-[100] pointer-events-none glass-panel px-3 py-2"
-          style={{
-            left: tooltip.x,
-            top: tooltip.y - 10,
-            transform: "translate(-50%, -100%)",
-          }}
+          className="atlas-panel pointer-events-none fixed z-[100] px-3 py-2"
+          style={{ left: tooltip.x, top: tooltip.y - 10, transform: "translate(-50%, -100%)" }}
         >
           {tooltip.content}
         </div>
       )}
 
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 text-center">
-        <h2 className="text-2xl font-bold text-white">🔭 Карта космоса</h2>
-        <p className="text-xs text-stone-400 mt-1">Прокрутка для масштаба • Перетаскивание для навигации</p>
+      {/* Заголовок пластины */}
+      <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 text-center">
+        <p className="atlas-eyebrow">атлас неба</p>
+        <h2 className="atlas-heading mt-0.5 text-xl font-bold md:text-2xl" style={{ color: PALETTE.text }}>
+          Карта космоса
+        </h2>
+        <p className="mt-0.5 text-[11px]" style={{ color: PALETTE.muted }}>
+          Прокрутка — масштаб · перетаскивание — сдвиг · клик — подробности
+        </p>
       </div>
 
-      <div className="absolute top-20 left-1/2 -translate-x-1/2 z-30 flex flex-wrap justify-center gap-2 max-w-[94vw]">
+      <div className="absolute left-1/2 top-20 z-30 flex max-w-[94vw] flex-wrap justify-center gap-2 -translate-x-1/2">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -329,10 +414,11 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
               setSelectedStar(null);
               setSelectedZodiac(null);
             }}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+            aria-pressed={viewMode === tab.id}
+            className={`rounded border px-3.5 py-1.5 text-[12px] font-medium transition ${
               viewMode === tab.id
-                ? "bg-amber-600/40 text-amber-200 border border-amber-400/50"
-                : "bg-white/5 text-stone-400 border border-white/10 hover:bg-white/10"
+                ? "border-[#e8a33d] bg-[#e8a33d]/20 text-[#ffe6a8]"
+                : "border-[#c89b6c]/30 bg-[#0e151d] text-[#b8afa2] hover:border-[#e8a33d] hover:text-[#f2ede3]"
             }`}
           >
             {tab.icon} {tab.label}
@@ -340,11 +426,11 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
         ))}
       </div>
 
-      <button onClick={onClose} className="absolute top-4 right-4 z-30 control-btn" aria-label="Закрыть">
+      <button onClick={onClose} className="control-btn absolute right-4 top-4 z-30" aria-label="Закрыть карту">
         ✕
       </button>
 
-      <div className="absolute right-4 top-1/2 -translate-y-1/2 z-30 flex flex-col gap-2">
+      <div className="absolute right-4 top-1/2 z-30 flex -translate-y-1/2 flex-col gap-2">
         <button onClick={() => setZoom((z) => Math.min(3.2, z + 0.3))} className="control-btn" aria-label="Приблизить">
           +
         </button>
@@ -364,76 +450,108 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
       </div>
 
       {selectedStar && viewMode === "constellations" && (
-        <div className="absolute bottom-20 left-4 z-30 glass-panel p-4 max-w-sm">
-          <div className="flex items-center justify-between mb-2">
+        <div className="atlas-panel absolute bottom-6 left-4 z-30 max-w-sm p-4">
+          <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div
-                className="w-4 h-4 rounded-full"
+                className="h-4 w-4 rounded-full"
                 style={{ backgroundColor: getStarColor(selectedStar), boxShadow: `0 0 8px ${getStarColor(selectedStar)}` }}
               />
-              <h3 className="text-lg font-bold text-white">{selectedStar.nameRu}</h3>
+              <h3 className="atlas-heading text-lg font-bold" style={{ color: PALETTE.text }}>
+                {selectedStar.nameRu}
+              </h3>
             </div>
-            <button onClick={() => setSelectedStar(null)} className="text-stone-400 hover:text-white" aria-label="Закрыть">
+            <button
+              onClick={() => setSelectedStar(null)}
+              className="text-[#8a8378] hover:text-[#f2ede3]"
+              aria-label="Закрыть карточку звезды"
+            >
               ✕
             </button>
           </div>
-          <p className="text-xs text-stone-500 mb-2">
+          <p className="mb-2 text-[11px]" style={{ color: PALETTE.muted }}>
             {selectedStar.name} {selectedStar.constellation && `• ${selectedStar.constellation}`}
           </p>
-          <p className="text-sm text-stone-300">{selectedStar.info}</p>
+          <p className="text-[13px] leading-5" style={{ color: PALETTE.soft }}>
+            {selectedStar.info}
+          </p>
           {selectedStar.hasExoplanet && selectedStar.exoplanetInfo && (
-            <div className="mt-3 p-2 bg-green-900/20 border border-green-700/30 rounded-lg">
-              <p className="text-xs text-green-400 font-medium">🪐 Экзопланеты:</p>
-              <p className="text-xs text-green-300 mt-1">{selectedStar.exoplanetInfo}</p>
+            <div className="mt-3 rounded border border-[#7fb069]/40 bg-[#7fb069]/10 p-2">
+              <p className="text-[11px] font-medium text-[#c9e8bd]">🪐 Экзопланеты:</p>
+              <p className="mt-1 text-[11px] text-[#9ad97f]">{selectedStar.exoplanetInfo}</p>
             </div>
           )}
         </div>
       )}
 
       {selectedZodiac && viewMode === "zodiac" && (
-        <div className="absolute bottom-20 left-4 z-30 glass-panel p-4 max-w-sm">
-          <div className="flex items-center justify-between mb-2">
+        <div className="atlas-panel absolute bottom-6 left-4 z-30 max-w-sm p-4">
+          <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="text-2xl">{selectedZodiac.symbol}</span>
               <div>
-                <h3 className="text-lg font-bold text-white">{selectedZodiac.nameRu}</h3>
-                <p className="text-[10px] text-stone-500">
+                <h3 className="atlas-heading text-lg font-bold" style={{ color: PALETTE.text }}>
+                  {selectedZodiac.nameRu}
+                </h3>
+                <p className="text-[10px]" style={{ color: PALETTE.muted }}>
                   {selectedZodiac.dates} · {selectedZodiac.brightStar}
                 </p>
               </div>
             </div>
-            <button onClick={() => setSelectedZodiac(null)} className="text-stone-400 hover:text-white" aria-label="Закрыть">
+            <button
+              onClick={() => setSelectedZodiac(null)}
+              className="text-[#8a8378] hover:text-[#f2ede3]"
+              aria-label="Закрыть карточку знака"
+            >
               ✕
             </button>
           </div>
-          <p className="text-[12px] leading-5 text-stone-300">{selectedZodiac.myth}</p>
-          <p className="mt-2 text-[11px] leading-5 text-amber-200">💡 {selectedZodiac.fact}</p>
-          <p className="mt-2 text-[10px] text-stone-500">
-            Созвездия зодиака — это 12 участков неба, через которые проходит Солнце за год. Гороскоп — древняя традиция, а не наука:
-            астрономия изучает звёзды измерениями.
+          <p className="text-[12px] leading-5" style={{ color: PALETTE.soft }}>
+            {selectedZodiac.myth}
+          </p>
+          <p className="mt-2 text-[11px] leading-5" style={{ color: PALETTE.accent }}>
+            💡 {selectedZodiac.fact}
+          </p>
+          <p className="mt-2 text-[10px] leading-4" style={{ color: PALETTE.muted }}>
+            Созвездия зодиака — 12 участков неба, через которые проходит Солнце за год. Гороскоп — древняя традиция,
+            а не наука: астрономия изучает звёзды измерениями.
           </p>
         </div>
       )}
 
-
       {viewMode === "constellations" && hoveredConstellation && (
-        <div className="absolute bottom-20 left-4 z-30 glass-panel p-4 max-w-xs">
+        <div className="atlas-panel absolute bottom-6 left-4 z-30 max-w-xs p-4">
           {(() => {
             const c = CONSTELLATIONS.find((x) => x.name === hoveredConstellation);
             if (!c) return null;
             return (
               <>
-                <div className="flex items-center gap-2 mb-2">
+                <div className="mb-2 flex items-center gap-2">
                   <span className="text-2xl">{c.icon}</span>
-                  <h3 className="text-lg font-bold text-white">{c.nameRu}</h3>
+                  <h3 className="atlas-heading text-lg font-bold" style={{ color: PALETTE.text }}>
+                    {c.nameRu}
+                  </h3>
                 </div>
-                <p className="text-sm text-stone-300">{c.description}</p>
-                <p className="text-xs text-amber-300 mt-2">💡 {c.funFact}</p>
+                <p className="text-[13px] leading-5" style={{ color: PALETTE.soft }}>
+                  {c.description}
+                </p>
+                <p className="mt-2 text-[11px] leading-5" style={{ color: PALETTE.accent }}>
+                  💡 {c.funFact}
+                </p>
               </>
             );
           })()}
         </div>
       )}
+
+      {/* Ваня на карте */}
+      <div className="pointer-events-none absolute bottom-4 right-4 z-20 hidden lg:block">
+        <Vanya
+          mood="talk"
+          size={104}
+          speech="Смотрю на небо вместе с тобой! Нажми на звезду — расскажу, что это за свет."
+        />
+      </div>
     </div>
   );
 }
@@ -453,6 +571,6 @@ function buildZodiacRing() {
       (x - minX) / (maxX - minX || 1),
       (y - minY) / (maxY - minY || 1),
     ] as [number, number]);
-    return { sign, cx, cy, points, isSelected: false };
+    return { sign, cx, cy, points };
   });
 }
