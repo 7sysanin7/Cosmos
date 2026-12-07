@@ -12,7 +12,7 @@ interface Props {
   shipPosition: { x: number; y: number };
 }
 
-const MIN_ZOOM = 0.5;
+const MIN_ZOOM = 0.22;
 const MAX_ZOOM = 4.5;
 const SHIP_SPEED = 130;
 const DOCK_DISTANCE = 9;
@@ -38,6 +38,18 @@ function revealAt(zoom: number, reveal: number) {
 
 function sameTarget(a: Target, b: Target) {
   return a.kind === b.kind && a.id === b.id;
+}
+
+/**
+ * Имя экзопланеты — это имя её звезды плюс строчная латинская буква
+ * ("Kepler-442" → "Kepler-442b"). Подписывать обе подписи рядом нельзя:
+ * получается визуальный дубль.
+ */
+function isStarNameDuplicate(planetName: string, starName: string): boolean {
+  const p = planetName.trim().toLowerCase();
+  const s = starName.trim().toLowerCase();
+  if (!s || !p.startsWith(s)) return false;
+  return /^[a-h]$/.test(p.slice(s.length).trim());
 }
 
 function planetPosition(star: GalaxySystem["star"], planet: SystemPlanet) {
@@ -326,7 +338,7 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
     setZoom((z) => clamp(z * factor, MIN_ZOOM, MAX_ZOOM));
   }, []);
 
-  const shipSize = clamp(26 + zoom * 9, 26, 40);
+  const shipSize = clamp(34 + zoom * 13, 34, 58);
 
   const visiblePlanetCount = useMemo(() => {
     let n = 0;
@@ -403,6 +415,8 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
 
         {NEBULA_OBJECTS.map((neb) => {
           const r = revealAt(zoom, 1.2);
+          /* Подпись проявляется только на ближнем плане: общий вид остаётся чистым. */
+          const labelAlpha = clamp((zoom - 1.35) / 0.6, 0, 1);
           /* Реалистичная туманность: многослойное облако газа вместо эмодзи. */
           const hue = neb.id.endsWith("4") ? "255,140,190" : neb.id.endsWith("0") ? "130,150,255" : "150,120,255";
           return (
@@ -444,23 +458,21 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                 <circle cx="50" cy="46" r="3.2" fill={`url(#core-${neb.id})`} />
                 <circle cx="50" cy="46" r="1.1" fill="#fffaf0" />
               </svg>
-              {/* Подпись прямо на карте: что это за объект и что внутри */}
-              <span
-                className="pointer-events-none absolute left-1/2 top-full mt-0.5 w-40 -translate-x-1/2 text-center"
-                style={{ opacity: 0.5 + 0.5 * r }}
-              >
-                <span className="block whitespace-normal text-[11px] font-semibold leading-tight text-white/90 [text-shadow:0_0_3px_#070b11,0_0_6px_#070b11]">
-                  {neb.nameRu.replace("Туманность ", "")}
-                </span>
-                <span className="mt-0.5 inline-block rounded-full bg-white/10 px-1.5 py-[1px] text-[9px] uppercase tracking-wide text-sky-200/90">
-                  {neb.badge}
-                </span>
-                {neb.short && (
-                  <span className="mt-0.5 block whitespace-normal text-[9px] leading-tight text-white/55">
-                    {neb.short}
+              {/* Подпись появляется только при приближении — на общем плане карта остаётся чистым звёздным полем.
+                  Второй строкой идёт только тип объекта: подробности — в карточке по клику. */}
+              {labelAlpha > 0.02 && (
+                <span
+                  className="pointer-events-none absolute left-1/2 top-full mt-0.5 max-w-[132px] -translate-x-1/2 text-center"
+                  style={{ opacity: labelAlpha }}
+                >
+                  <span className="block whitespace-normal text-[11px] font-semibold leading-tight text-white/90 [text-shadow:0_0_3px_#070b11,0_0_6px_#070b11]">
+                    {neb.nameRu.replace("Туманность ", "")}
                   </span>
-                )}
-              </span>
+                  <span className="mt-0.5 inline-block rounded-full bg-[#070b11]/80 px-1.5 py-[1px] text-[9px] uppercase tracking-wide text-sky-200/90">
+                    {neb.badge}
+                  </span>
+                </span>
+              )}
             </button>
           );
         })}
@@ -550,8 +562,15 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                           }}
                         />
                       )}
-                      {star.nameEn !== "Sun" && (
+                      {/* У экзопланет имя — это имя звезды плюс индекс ("Kepler-442b"),
+                          поэтому подпись дублировала бы звезду: показываем её только по наведению. */}
+                      {star.nameEn !== "Sun" && !isStarNameDuplicate(planet.nameRu, star.nameRu) && (
                         <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] tracking-wide text-white/60 transition group-hover:text-white/90">
+                          {planet.nameRu}
+                        </span>
+                      )}
+                      {star.nameEn !== "Sun" && isStarNameDuplicate(planet.nameRu, star.nameRu) && (
+                        <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded bg-[#070b11]/85 px-1.5 py-[1px] text-[10px] tracking-wide text-white/90 opacity-0 transition group-hover:opacity-100">
                           {planet.nameRu}
                         </span>
                       )}
@@ -583,23 +602,26 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                 )}
               </button>
 
-              <div
-                className="absolute whitespace-nowrap text-center"
-                style={{
-                  left: 0,
-                  top: 0,
-                  transform: `translate(${star.x}px, ${star.y + star.size + 8}px) translate(-50%, 0)`,
-                  opacity: clamp(zoom / Math.max(0.8, star.reveal), 0.3, 1),
-                  pointerEvents: "none",
-                }}
-              >
-                {star.nameEn !== "Sun" && (
-                  <span className="text-[10px] font-medium text-white/85">{star.nameRu}</span>
-                )}
-                {zoom > star.reveal && planets.length > 0 && (
-                  <span className="ml-1 text-[9px] text-green-300/90">🪐 {visiblePlanets}/{planets.length}</span>
-                )}
-              </div>
+              {(star.nameEn !== "Sun" || planets.length > 0) && (
+                <div
+                  className="absolute whitespace-nowrap text-center"
+                  style={{
+                    left: 0,
+                    top: 0,
+                    transform: `translate(${star.x}px, ${star.y + star.size + 8}px) translate(-50%, 0)`,
+                    /* На общем плане имена звёзд не печатаем — только при приближении. */
+                    opacity: clamp((zoom - 0.85) / 0.7, 0, 1),
+                    pointerEvents: "none",
+                  }}
+                >
+                  {star.nameEn !== "Sun" && (
+                    <span className="text-[10px] font-medium text-white/85">{star.nameRu}</span>
+                  )}
+                  {zoom > Math.max(star.reveal, 1) && planets.length > 0 && (
+                    <span className="ml-1 text-[9px] text-green-300/90">🪐 {visiblePlanets}/{planets.length}</span>
+                  )}
+                </div>
+              )}
 
               {star.nameEn === "Sun" && (
                 <div
@@ -676,15 +698,46 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                   <stop offset="45%" stopColor="#5eead4" />
                   <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
                 </radialGradient>
+                <linearGradient id="hullSheen" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
+                  <stop offset="40%" stopColor="#ffffff" stopOpacity="0.1" />
+                  <stop offset="100%" stopColor="#0b1520" stopOpacity="0.55" />
+                </linearGradient>
+                <linearGradient id="finGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#aebccd" />
+                  <stop offset="100%" stopColor="#3a4c60" />
+                </linearGradient>
               </defs>
-              <path d="M0,-22 L7,-6 L6,10 L0,15 L-6,10 L-7,-6 Z" fill="url(#hullGrad)" stroke="#38536e" strokeWidth="0.9" />
-              <path d="M-6,-2 L-19,10 L-8,9 Z" fill="url(#wingGrad)" stroke="#2f4257" strokeWidth="0.7" />
-              <path d="M6,-2 L19,10 L8,9 Z" fill="url(#wingGrad)" stroke="#2f4257" strokeWidth="0.7" />
-              <path d="M0,-2 L3,8 L0,11 L-3,8 Z" fill="#93a6bd" opacity="0.8" />
-              <ellipse cx="0" cy="-9" rx="3.1" ry="5" fill="url(#cockpitGrad)" stroke="#0f2743" strokeWidth="0.5" />
-              <rect x="-4.4" y="12" width="2.6" height="4" rx="1" fill="#243447" />
-              <rect x="1.8" y="12" width="2.6" height="4" rx="1" fill="#243447" />
-              <ellipse cx="0" cy="19" rx="4.5" ry="6" fill="url(#engineGlow)" opacity={0.55 + 0.45 * ship.thrust} />
+
+              {/* корпус: обтекаемый, с носом-иглой и скруглённой кормой */}
+              <path
+                d="M0,-23 C3.2,-19 5.4,-11 6.4,-3 C7.4,4 6.8,10 4.6,14 L-4.6,14 C-6.8,10 -7.4,4 -6.4,-3 C-5.4,-11 -3.2,-19 0,-23 Z"
+                fill="url(#hullGrad)"
+                stroke="#31465c"
+                strokeWidth="0.8"
+              />
+              {/* объём корпуса: блик по левой кромке и тень справа */}
+              <path
+                d="M0,-23 C3.2,-19 5.4,-11 6.4,-3 C7.4,4 6.8,10 4.6,14 L-4.6,14 C-6.8,10 -7.4,4 -6.4,-3 C-5.4,-11 -3.2,-19 0,-23 Z"
+                fill="url(#hullSheen)"
+                opacity="0.55"
+              />
+              {/* стреловидные крылья с подкосом */}
+              <path d="M-5.6,0 L-21,13.5 L-18.6,16 L-7.6,9.5 Z" fill="url(#finGrad)" stroke="#2b3c4f" strokeWidth="0.6" />
+              <path d="M5.6,0 L21,13.5 L18.6,16 L7.6,9.5 Z" fill="url(#finGrad)" stroke="#2b3c4f" strokeWidth="0.6" />
+              {/* киль и носовой обтекатель */}
+              <path d="M0,-4 L2.4,7 L0,10 L-2.4,7 Z" fill="#8c9db1" opacity="0.55" />
+              {/* кабина с контуром фонаря */}
+              <ellipse cx="0" cy="-9.5" rx="3" ry="4.8" fill="url(#cockpitGrad)" stroke="#0d2135" strokeWidth="0.6" />
+              <ellipse cx="-0.9" cy="-11" rx="0.9" ry="1.6" fill="#ffffff" opacity="0.7" />
+              {/* рёбра теплозащиты у сопла */}
+              <rect x="-4.8" y="11.5" width="9.6" height="2.4" rx="1.2" fill="#22303f" opacity="0.9" />
+              {/* сопла */}
+              <ellipse cx="-2.4" cy="15.4" rx="1.9" ry="2.4" fill="#16222f" />
+              <ellipse cx="2.4" cy="15.4" rx="1.9" ry="2.4" fill="#16222f" />
+              {/* пламя */}
+              <ellipse cx="0" cy="19" rx="4.6" ry="6.2" fill="url(#engineGlow)" opacity={0.5 + 0.5 * ship.thrust} />
+              <ellipse cx="0" cy="17.6" rx="2.2" ry="3.2" fill="#c8fbff" opacity={0.35 + 0.55 * ship.thrust} />
             </svg>
             <div
               className="absolute left-1/2 top-[27px] w-[3px] -translate-x-1/2 rounded-full bg-gradient-to-b from-amber-200 to-transparent"

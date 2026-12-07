@@ -152,71 +152,203 @@ function drawVanya(ctx: CanvasRenderingContext2D, x: number, y: number, scale: n
   ctx.scale(scale, scale);
   const bob = [0, -1, 0, 1][frame % 4];
 
-  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  /* контактная тень */
+  const shadow = ctx.createRadialGradient(0, 27, 1, 0, 27, 15);
+  shadow.addColorStop(0, "rgba(0,0,0,0.45)");
+  shadow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = shadow;
   ctx.beginPath();
-  ctx.ellipse(0, 26, 13, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 27, 15, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.translate(0, bob);
-  ctx.fillStyle = "#d97b3a";
-  ctx.strokeStyle = "#1d3557";
-  ctx.lineWidth = 2;
+
+  /* материал скафандра */
+  const suit = ctx.createLinearGradient(-12, -20, 12, 14);
+  suit.addColorStop(0, "#ffffff");
+  suit.addColorStop(0.45, "#eef2f6");
+  suit.addColorStop(1, "#b9c6d3");
+
+  const shade = ctx.createLinearGradient(-12, 0, 12, 0);
+  shade.addColorStop(0, "rgba(255,255,255,0)");
+  shade.addColorStop(0.72, "rgba(125,143,163,0.32)");
+  shade.addColorStop(1, "rgba(74,91,109,0.5)");
+
+  const glove = ctx.createLinearGradient(-6, 0, 6, 10);
+  glove.addColorStop(0, "#ff9a52");
+  glove.addColorStop(0.55, "#e07a2f");
+  glove.addColorStop(1, "#a4501a");
+
+  /* ранец */
+  ctx.fillStyle = "#c8d3dd";
+  ctx.strokeStyle = "#6b7d90";
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.roundRect(-12, -8, 24, 18, 6);
+  ctx.roundRect(-13, -17, 26, 24, 5);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = "#f2f0ea";
+  /* торс */
+  ctx.fillStyle = suit;
   ctx.beginPath();
-  ctx.roundRect(-9, -16, 18, 22, 7);
+  ctx.moveTo(-8, -20);
+  ctx.quadraticCurveTo(0, -23, 8, -20);
+  ctx.lineTo(10, -2);
+  ctx.quadraticCurveTo(0, 4, -10, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#8496a8";
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = shade;
+  ctx.fillRect(-12, -24, 24, 30);
+  ctx.restore();
+
+  /* грудная панель */
+  ctx.fillStyle = "#3d5470";
+  ctx.strokeStyle = "#26374a";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(-5.5, -9, 11, 8, 1.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#6fd3ff";
+  ctx.fillRect(-4, -7.5, 8, 3.4);
+  ctx.fillStyle = "#7ef0b0";
+  ctx.beginPath();
+  ctx.arc(-3, -2.2, 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffd166";
+  ctx.beginPath();
+  ctx.arc(0, -2.2, 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ff8fa3";
+  ctx.beginPath();
+  ctx.arc(3, -2.2, 1, 0, Math.PI * 2);
+  ctx.fill();
+
+  /* ноги и ботинки */
+  const legGrad = ctx.createLinearGradient(0, 2, 0, 14);
+  legGrad.addColorStop(0, "#eef2f6");
+  legGrad.addColorStop(1, "#c3cfda");
+  ctx.fillStyle = legGrad;
+  ctx.strokeStyle = "#8496a8";
+  ctx.beginPath();
+  ctx.roundRect(-6, 3, 4.6, 10, 2);
+  ctx.roundRect(1.4, 3, 4.6, 10, 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = glove;
+  ctx.strokeStyle = "#7d3d12";
+  ctx.beginPath();
+  ctx.roundRect(-6.6, 12, 6, 3.5, 1.6);
+  ctx.roundRect(0.6, 12, 6, 3.5, 1.6);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = "#3aa0d8";
+  /* руки */
+  ctx.fillStyle = legGrad;
+  ctx.strokeStyle = "#8496a8";
   ctx.beginPath();
-  ctx.roundRect(-5, -6, 10, 7, 2);
+  ctx.roundRect(-13.5, -17, 4.2, 11, 2);
+  ctx.roundRect(9.3, -17, 4.2, 11, 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = glove;
+  ctx.strokeStyle = "#7d3d12";
+  ctx.beginPath();
+  ctx.arc(-11.4, -4, 3, 0, Math.PI * 2);
+  ctx.arc(11.4, -4, 3, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
+  /* воротник шлема */
+  ctx.fillStyle = "#c3cfda";
+  ctx.strokeStyle = "#7d8fa3";
   ctx.beginPath();
-  ctx.arc(0, -26, 14, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffffff";
+  ctx.ellipse(0, -20, 8.5, 3, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
+  /* шлем: купол с объёмом */
+  const shell = ctx.createLinearGradient(-12, -36, 12, -14);
+  shell.addColorStop(0, "#ffffff");
+  shell.addColorStop(0.55, "#e3eaf1");
+  shell.addColorStop(1, "#a9b8c7");
+  ctx.fillStyle = shell;
+  ctx.strokeStyle = "#7d8fa3";
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.arc(0, -25, 10.5, 0, Math.PI * 2);
-  ctx.fillStyle = "#bfe3f7";
+  ctx.arc(0, -27, 12.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = "#ffd7b3";
+  /* стекло */
+  const visor = ctx.createRadialGradient(-2.5, -30, 1, 0, -27, 11);
+  visor.addColorStop(0, "rgba(217,242,255,0.95)");
+  visor.addColorStop(0.45, "rgba(142,199,232,0.78)");
+  visor.addColorStop(1, "rgba(58,108,143,0.9)");
+  ctx.fillStyle = visor;
   ctx.beginPath();
-  ctx.ellipse(0, -24, 7.5, 7, 0, 0, Math.PI * 2);
+  ctx.arc(0, -27, 10, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#1d3557";
+  /* лицо за стеклом */
+  const skin = ctx.createLinearGradient(-5, -32, 5, -22);
+  skin.addColorStop(0, "#ffe0c4");
+  skin.addColorStop(1, "#d99e73");
+  ctx.fillStyle = skin;
   ctx.beginPath();
-  ctx.arc(-3, -26, 1.6, 0, Math.PI * 2);
-  ctx.arc(3, -26, 1.6, 0, Math.PI * 2);
+  ctx.ellipse(0, -26.5, 6.4, 5.9, 0, 0, Math.PI * 2);
   ctx.fill();
+  /* волосы */
+  ctx.fillStyle = "#5a3a24";
   ctx.beginPath();
-  ctx.arc(0, -21.5, 2.2, 0, Math.PI);
+  ctx.ellipse(0, -31, 6.4, 2.6, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  /* глаза с бликом */
+  ctx.fillStyle = "#2b3a4a";
+  ctx.beginPath();
+  ctx.arc(-2.6, -27, 1.35, 0, Math.PI * 2);
+  ctx.arc(2.6, -27, 1.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.beginPath();
+  ctx.arc(-2.2, -27.5, 0.5, 0, Math.PI * 2);
+  ctx.arc(3, -27.5, 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  /* нос и румянец */
+  ctx.strokeStyle = "#d99e73";
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(0, -24.6);
+  ctx.quadraticCurveTo(0.9, -23.8, 0, -23.2);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(240,138,122,0.32)";
+  ctx.beginPath();
+  ctx.ellipse(-4, -24, 1.5, 1, 0, 0, Math.PI * 2);
+  ctx.ellipse(4, -24, 1.5, 1, 0, 0, Math.PI * 2);
+  ctx.fill();
+  /* улыбка */
+  ctx.strokeStyle = "#8a4a3a";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(0, -23.4, 2, 0.25 * Math.PI, 0.75 * Math.PI);
   ctx.stroke();
 
-  ctx.fillStyle = "#f2f0ea";
+  /* блик на стекле */
+  ctx.strokeStyle = "rgba(255,255,255,0.75)";
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.roundRect(-16, -14, 5, 13, 2.5);
-  ctx.roundRect(11, -14, 5, 13, 2.5);
-  ctx.fill();
+  ctx.arc(0, -27, 8.4, Math.PI * 1.12, Math.PI * 1.42);
   ctx.stroke();
-
-  ctx.fillStyle = "#e07a2f";
+  ctx.fillStyle = "rgba(255,255,255,0.5)";
   ctx.beginPath();
-  ctx.roundRect(-8, 4, 6, 12, 3);
-  ctx.roundRect(2, 4, 6, 12, 3);
+  ctx.arc(5.4, -33, 1.1, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke();
 
   ctx.restore();
 }

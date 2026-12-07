@@ -13,6 +13,8 @@ import GamesHub from "./components/GamesHub";
 import MiniGame from "./components/MiniGame";
 import Vanya from "./components/Vanya";
 import Rewards from "./components/Rewards";
+import SoundPanel from "./components/SoundPanel";
+import MirInfo from "./components/MirInfo";
 import {
   ACHIEVEMENTS,
   currentRank,
@@ -48,6 +50,7 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [selectedPlanet, setSelectedPlanet] = useState<PlanetData | null>(null);
   const [hoveredPlanet, setHoveredPlanet] = useState<PlanetData | null>(null);
+  const [hoverStation, setHoverStation] = useState(false);
   const [useRealPositions] = useState(true);
   const [currentDate] = useState(new Date());
   const [showSun, setShowSun] = useState(false);
@@ -144,6 +147,14 @@ export default function App() {
 
   const handleHoverPlanet = useCallback((planet: PlanetData | null) => {
     setHoveredPlanet(planet);
+  }, []);
+
+  const handleHoverStation = useCallback((isHovered: boolean) => {
+    setHoverStation(isHovered);
+  }, []);
+
+  const handleSelectStation = useCallback(() => {
+    setHoverStation(true);
   }, []);
 
   const formatClock = (date: Date) =>
@@ -304,6 +315,11 @@ export default function App() {
 
   return (
     <div className="relative w-full h-screen overflow-hidden bg-[#0a0f16]">
+      {/* Единая панель звука — одна и та же позиция во всех режимах */}
+      <div className="absolute right-4 top-4 z-30 hidden md:block">
+        <SoundPanel />
+      </div>
+
       <SolarSystem3D
         isPlaying={isPlaying}
         speed={1}
@@ -311,6 +327,8 @@ export default function App() {
         onSelectPlanet={handleSelectPlanet}
         hoveredPlanet={hoveredPlanet}
         onHoverPlanet={handleHoverPlanet}
+        onHoverStation={handleHoverStation}
+        onSelectStation={handleSelectStation}
         useRealPositions={useRealPositions}
         currentDate={currentDate}
         seekDate={seekDate}
@@ -352,42 +370,6 @@ export default function App() {
         <p className="text-center text-xs text-stone-400 mt-1">
           Нажмите на планету для получения информации
         </p>
-      </div>
-
-      {/* Mode buttons - Top Right */}
-      <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
-        <button
-          onClick={() => setScreen("galaxy")}
-          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer border-amber-400/30"
-        >
-          <span className="text-xl group-hover:animate-pulse">🚀</span>
-          <div className="text-left">
-            <p className="text-sm font-medium text-white">Корабль по галактике</p>
-            <p className="text-[10px] text-amber-300/80">Летай и открывай планеты</p>
-          </div>
-        </button>
-
-        <button
-          onClick={() => setScreen("map")}
-          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer"
-        >
-          <span className="text-xl group-hover:animate-pulse">🔭</span>
-          <div className="text-left">
-            <p className="text-sm font-medium text-white">Карта космоса</p>
-            <p className="text-[10px] text-stone-400">Созвездия и звёзды</p>
-          </div>
-        </button>
-
-        <button
-          onClick={() => setScreen("events")}
-          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer border-amber-400/30"
-        >
-          <span className="text-xl group-hover:animate-pulse">☄️</span>
-          <div className="text-left">
-            <p className="text-sm font-medium text-white">События и кометы</p>
-            <p className="text-[10px] text-amber-300/80">Метеоры, затмения, кометы</p>
-          </div>
-        </button>
       </div>
 
       {/* Planet list sidebar */}
@@ -433,6 +415,12 @@ export default function App() {
       {selectedPlanet && !showSun && (
         <div className="absolute top-20 right-4 z-20">
           <PlanetInfo planet={selectedPlanet} onClose={() => setSelectedPlanet(null)} />
+        </div>
+      )}
+
+      {hoverStation && (
+        <div className="absolute top-20 right-4 z-20">
+          <MirInfo onClose={() => setHoverStation(false)} />
         </div>
       )}
 
