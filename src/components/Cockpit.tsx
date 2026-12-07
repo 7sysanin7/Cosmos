@@ -11,11 +11,13 @@ export type CockpitDest =
   | { kind: "quest" }
   | { kind: "hangar" }
   | { kind: "games" }
+  | { kind: "rewards" }
   | { kind: "planet"; planet: PlanetData }
   | { kind: "sun" };
 
 interface CockpitProps {
   onGo: (dest: CockpitDest) => void;
+  rank?: { name: string; icon: string } | null;
 }
 
 const NAV: { id: CockpitDest["kind"]; icon: string; title: string; hint: string; color: string }[] = [
@@ -27,6 +29,7 @@ const NAV: { id: CockpitDest["kind"]; icon: string; title: string; hint: string;
   { id: "quest", icon: "🎮", title: "Космический квест", hint: "Вопросы и факты", color: "emerald" },
   { id: "hangar", icon: "🛰️", title: "Войти на станцию / в корабль", hint: "Станция, шаттл, ракета, спутник", color: "sky" },
   { id: "games", icon: "⭐", title: "Игровая палуба с Ваней", hint: "4 игры · 60 уровней", color: "rose" },
+  { id: "rewards", icon: "🏆", title: "Награды и звания", hint: "Достижения, звёзды, звание", color: "amber" },
 ];
 
 const COLOR_CLASSES: Record<string, { ring: string; glow: string; text: string }> = {
@@ -39,7 +42,7 @@ const COLOR_CLASSES: Record<string, { ring: string; glow: string; text: string }
   sky: { ring: "border-stone-400/40 hover:border-stone-300/80", glow: "from-stone-400/20", text: "text-stone-200" },
 };
 
-export default function Cockpit({ onGo }: CockpitProps) {
+export default function Cockpit({ onGo, rank }: CockpitProps) {
   const [now, setNow] = useState(new Date());
   const [fuel, setFuel] = useState(82);
 
@@ -134,11 +137,31 @@ export default function Cockpit({ onGo }: CockpitProps) {
       {/* заголовок */}
       <div className="relative z-10 pt-5 text-center md:pt-7">
         <p className="atlas-eyebrow">звёздный атлас · для юных наблюдателей</p>
-        <h1 className="mt-1 text-2xl font-bold tracking-wide md:text-4xl">Космоскоп</h1>
-        <p className="mx-auto mt-1 max-w-md text-[11px] leading-relaxed text-[#b8afa2] md:text-sm">
+        <div className="mt-1 flex items-center justify-center gap-3">
+          <h1 className="text-2xl font-bold tracking-wide md:text-4xl">Космоскоп</h1>
+          {rank && (
+            <span
+              className="atlas-panel flex items-center gap-1.5 px-2.5 py-1 text-[12px] font-semibold text-[#ffe6a8] md:text-[13px]"
+              title={`Звание: ${rank.name}`}
+            >
+              <span className="text-base md:text-lg">{rank.icon}</span>
+              <span className="hidden sm:inline">{rank.name}</span>
+            </span>
+          )}
+        </div>
+        <p className="mx-auto mt-1 max-w-md text-[12px] leading-relaxed text-[#b8afa2] md:text-sm">
           Выбери пластину атласа — и отправляйся в путь
         </p>
       </div>
+      <button
+        type="button"
+        onClick={() => onGo({ kind: "rewards" })}
+        className="atlas-panel absolute right-3 top-3 z-20 flex items-center gap-2 px-2.5 py-1.5 text-[12px] text-[#f2ede3] transition hover:bg-[#1a2530] md:right-5 md:top-5"
+        aria-label="Открыть награды и звания"
+      >
+        <span className="text-base">🏆</span>
+        <span className="hidden sm:inline">Награды</span>
+      </button>
 
       {/* пластины атласа */}
       <div className="relative z-10 mx-auto mt-4 grid max-w-4xl grid-cols-2 gap-2.5 px-3 pb-3 md:mt-6 md:grid-cols-3 md:gap-4 md:px-6">

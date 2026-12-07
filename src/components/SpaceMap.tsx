@@ -37,7 +37,13 @@ function starHue(name: string): string {
   return "#fff6e6";
 }
 
-export default function SpaceMap({ onClose }: { onClose: () => void }) {
+export default function SpaceMap({
+  onClose,
+  onConstellations,
+}: {
+  onClose: () => void;
+  onConstellations?: (count: number) => void;
+}) {
   const [viewMode, setViewMode] = useState<ViewMode>("constellations");
   const [selectedStar, setSelectedStar] = useState<Star | null>(null);
   const [selectedZodiac, setSelectedZodiac] = useState<ZodiacSign | null>(null);
@@ -153,7 +159,10 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
               hoveredId={hoveredConstellation}
               selectedId={selectedConstellation}
               onHover={setHoveredConstellation}
-              onSelect={setSelectedConstellation}
+              onSelect={(id) => {
+                setSelectedConstellation(id);
+                if (id) onConstellations?.(1);
+              }}
             />
           )}
 

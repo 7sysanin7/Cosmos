@@ -19,7 +19,13 @@ function loadDone(): string[] {
   }
 }
 
-export default function QuestPanel({ onClose }: { onClose: () => void }) {
+export default function QuestPanel({
+  onClose,
+  onProgress,
+}: {
+  onClose: () => void;
+  onProgress?: (passedStops: number) => void;
+}) {
   const [done, setDone] = useState<string[]>(() => loadDone());
   const [current, setCurrent] = useState<QuestStop>(QUEST_STOPS[0]);
   const [answerState, setAnswerState] = useState<"idle" | "right" | "wrong">("idle");
@@ -39,6 +45,7 @@ export default function QuestPanel({ onClose }: { onClose: () => void }) {
       setAnswerState("right");
       const nextDone = done.includes(current.id) ? done : [...done, current.id];
       setDone(nextDone);
+      onProgress?.(nextDone.length);
       try {
         localStorage.setItem(KEY, JSON.stringify(nextDone));
       } catch {

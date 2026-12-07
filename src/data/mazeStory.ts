@@ -361,7 +361,7 @@ export function buildMaze(cols: number, rows: number, seed: number): MazeData {
 
 /** Размер лабиринта по сложности уровня. */
 export function mazeSizeFor(difficulty: number): { cols: number; rows: number } {
-  const cols = Math.min(11, 5 + Math.floor(difficulty * 1.5));
-  const rows = Math.min(7, 3 + Math.floor(difficulty * 1.0));
+  const cols = Math.min(15, 7 + Math.floor(difficulty * 1.7));
+  const rows = Math.min(9, 5 + Math.floor(difficulty * 1.1));
   return { cols, rows };
 }

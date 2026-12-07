@@ -244,7 +244,15 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
       };
     };
 
-    if (level.kind === "maze") initMaze();
+    const labKey = `${level.index}-${level.step}`;
+    if (level.kind === "maze") {
+      const g = gameRef.current;
+      const cur = g.lab as LabState | null;
+      if (!cur || (g as any).labKey !== labKey) {
+        initMaze();
+        (g as any).labKey = labKey;
+      }
+    }
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -298,16 +306,22 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
             };
             tryAxis("x", dx);
             tryAxis("y", dy);
-
-            // Дошли до выхода — поднимаемся в космолёт
-            const ex = ox + lab.data.exit.x * cell + cell / 2;
-            const ey = oy + lab.data.exit.y * cell + cell / 2;
-            if (Math.hypot(lab.px - ex, lab.py - ey) < cell * 0.55) {
-              complete(3);
-            }
           } else {
             g.vx = nx;
             g.vy = ny;
+          }
+        }
+
+        /* Проверка шлюза — каждый кадр, независимо от нажатых клавиш. */
+        if (level.kind === "maze") {
+          const lab = g.lab as LabState | null;
+          if (lab) {
+            const cell = lab.cell;
+            const ex = lab.ox + lab.data.exit.x * cell + cell / 2;
+            const ey = lab.oy + lab.data.exit.y * cell + cell / 2;
+            if (Math.hypot(lab.px - ex, lab.py - ey) < cell * 0.75) {
+              complete(3);
+            }
           }
         }
 
@@ -402,9 +416,8 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
           if (g.t >= level.goal) complete(3);
         }
 
-        if (level.kind === "maze") {
-          if (g.vx > W - 60 && g.vy < 80) complete(3);
-        }
+        /* Победа в лабиринте проверяется по достижению шлюза,
+           когда персонаж реально стоит в клетке выхода. */
       }
 
       /* отрисовка */
@@ -427,12 +440,72 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
         const loc = MAZE_LOCATIONS[Math.min(MAZE_LOCATIONS.length - 1, Math.max(0, level.step - 1))];
         const { data, cell, ox, oy } = lab;
 
-        // Пол локации
+        // Пол локации: рельеф с орбитальными знаками
         ctx.fillStyle = loc.floor;
         ctx.fillRect(ox, oy, cell * data.cols, cell * data.rows);
 
-        // Лёгкая сетка пола
-        ctx.strokeStyle = "rgba(255,255,255,0.04)";
+        // Текстура рельефа: кратеры у планет, панели у станций, камни в поясе
+        const seedRand = (n: number) => {
+          const x = Math.sin(n * 12.9898 + level.step * 78.233) * 43758.5453;
+          return x - Math.floor(x);
+        };
+        const areaW = cell * data.cols;
+        const areaH = cell * data.rows;
+        if (loc.kind === "planet" || loc.kind === "moon") {
+          for (let i = 0; i < 26; i++) {
+            const cx = ox + seedRand(i * 3) * areaW;
+            const cy = oy + seedRand(i * 3 + 1) * areaH;
+            const rr = 6 + seedRand(i * 3 + 2) * 16;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+            ctx.strokeStyle = loc.wall + "55";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = loc.wall + "18";
+            ctx.fill();
+          }
+        } else if (loc.kind === "station") {
+          ctx.strokeStyle = loc.wall + "44";
+          ctx.lineWidth = 1;
+          for (let x = ox; x < ox + areaW; x += 26) {
+            ctx.beginPath();
+            ctx.moveTo(x, oy);
+            ctx.lineTo(x, oy + areaH);
+            ctx.stroke();
+          }
+          for (let y = oy; y < oy + areaH; y += 26) {
+            ctx.beginPath();
+            ctx.moveTo(ox, y);
+            ctx.lineTo(ox + areaW, y);
+            ctx.stroke();
+          }
+          // иллюминаторы
+          for (let i = 0; i < 10; i++) {
+            const cx = ox + 20 + seedRand(i) * (areaW - 40);
+            const cy = oy + 20 + seedRand(i + 99) * (areaH - 40);
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = loc.accent + "66";
+            ctx.fill();
+          }
+        } else {
+          for (let i = 0; i < 34; i++) {
+            const cx = ox + seedRand(i) * areaW;
+            const cy = oy + seedRand(i + 50) * areaH;
+            const r = 2 + seedRand(i + 7) * 5;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - r);
+            ctx.lineTo(cx + r, cy);
+            ctx.lineTo(cx, cy + r);
+            ctx.lineTo(cx - r, cy);
+            ctx.closePath();
+            ctx.fillStyle = loc.wall + "33";
+            ctx.fill();
+          }
+        }
+
+        // Сетка пола
+        ctx.strokeStyle = "rgba(255,255,255,0.035)";
         ctx.lineWidth = 1;
         for (let x = 0; x <= data.cols; x++) {
           ctx.beginPath();
@@ -752,16 +825,28 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
           </div>
         </div>
 
-        <p className="mt-2 text-[11px] text-[#8a8378]">
-          {scenario ? (
-            <>
-              <span className="text-[#e8a33d]">Научный факт · {scenario.name}:</span> {factText}{" "}
-              <span className="text-[#5c6b7a]">({scenario.factSource})</span>
-            </>
-          ) : (
-            <>Ваня узнал: {factText}</>
-          )}
-        </p>
+        {scenario ? (
+          <div className="atlas-panel mt-3 flex items-start gap-3 p-3 md:p-4">
+            <span className="atlas-tab shrink-0" aria-hidden="true">
+              💡
+            </span>
+            <div className="min-w-0">
+              <p className="atlas-eyebrow">научный факт · {scenario.name}</p>
+              <p className="mt-1 text-[15px] leading-7 text-[#f2ede3] md:text-[16px]">{factText}</p>
+              <p className="mt-1 text-[12px] text-[#8a8378]">Источник: {scenario.factSource}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="atlas-panel mt-3 flex items-start gap-3 p-3 md:p-4">
+            <span className="atlas-tab shrink-0" aria-hidden="true">
+              💡
+            </span>
+            <div className="min-w-0">
+              <p className="atlas-eyebrow">Ваня узнал</p>
+              <p className="mt-1 text-[15px] leading-7 text-[#f2ede3] md:text-[16px]">{factText}</p>
+            </div>
+          </div>
+        )}
       </div>
 
       {state === "win" && (

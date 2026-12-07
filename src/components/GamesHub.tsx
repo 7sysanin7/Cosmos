@@ -7,6 +7,11 @@ interface Props {
   onClose: () => void;
   progress: Record<number, number>;
   onPlay: (level: LevelConfig) => void;
+  onRewards: () => void;
+  xp: number;
+  rank: { name: string; icon: string };
+  earned: number;
+  total: number;
 }
 
 const KIND_ICON: Record<MiniGameKind, string> = {
@@ -16,7 +21,7 @@ const KIND_ICON: Record<MiniGameKind, string> = {
   dodge: "☄️",
 };
 
-export default function GamesHub({ onClose, progress, onPlay }: Props) {
+export default function GamesHub({ onClose, progress, onPlay, onRewards, xp, rank, earned, total }: Props) {
   const [tab, setTab] = useState<MiniGameKind>("roadHome");
   const [speech, setSpeech] = useState<string | null>(
     "Привет! Я Ваня. Тут игры, где мы вместе узнаём космос. Выбери игру!"
@@ -36,9 +41,25 @@ export default function GamesHub({ onClose, progress, onPlay }: Props) {
               Пройдено уровней: {done} из {LEVELS.length}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="atlas-button">
-            🚪 В кабину
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onRewards}
+              className="atlas-panel flex items-center gap-3 px-3 py-2 text-left transition hover:bg-[#1a2530]"
+            >
+              <span className="text-xl">{rank.icon}</span>
+              <span>
+                <span className="block text-[9px] uppercase tracking-[0.2em] text-[#8a8378]">награды</span>
+                <span className="block text-[13px] font-semibold text-[#ffe6a8]">{rank.name}</span>
+                <span className="block text-[11px] text-[#b8afa2]">
+                  {earned} из {total} · {xp} очков
+                </span>
+              </span>
+            </button>
+            <button type="button" onClick={onClose} className="atlas-button">
+              🚪 В кабину
+            </button>
+          </div>
         </div>
 
         <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

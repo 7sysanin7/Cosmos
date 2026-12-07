@@ -13,9 +13,29 @@ import TimeSlider from "./components/TimeSlider";
 import GamesHub from "./components/GamesHub";
 import MiniGame from "./components/MiniGame";
 import Vanya from "./components/Vanya";
-import { LevelConfig } from "./data/miniGameLevels";import { PLANETS, PlanetData } from "./data/planets";
+import Rewards from "./components/Rewards";
+import {
+  ACHIEVEMENTS,
+  currentRank,
+  ProgressState,
+  loadProgress,
+  saveProgress,
+  totalXp,
+} from "./data/progress";
+import { LevelConfig } from "./data/miniGameLevels";
+import { PLANETS, PlanetData } from "./data/planets";
 
-type Screen = "cockpit" | "solar" | "galaxy" | "map" | "events" | "astrolabe" | "quest" | "hangar" | "games";
+type Screen =
+  | "cockpit"
+  | "solar"
+  | "galaxy"
+  | "map"
+  | "events"
+  | "astrolabe"
+  | "quest"
+  | "hangar"
+  | "games"
+  | "rewards";
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("cockpit");
@@ -28,7 +48,8 @@ export default function App() {
   const [showSun, setShowSun] = useState(false);
   const [clockTime, setClockTime] = useState(new Date());
   const [seekDate, setSeekDate] = useState<Date | null>(null);
-  const [gameProgress, setGameProgress] = useState<Record<number, number>>({});
+  const [progress, setProgress] = useState<ProgressState>(() => loadProgress());
+  const [, setToast] = useState<string | null>(null);
   const [activeLevel, setActiveLevel] = useState<LevelConfig | null>(null);
 
   const dayOffset = seekDate
@@ -87,6 +108,14 @@ export default function App() {
   const handleSelectPlanet = useCallback((planet: PlanetData | null) => {
     setSelectedPlanet(planet);
     setShowSun(false);
+    if (planet) {
+      setProgress((prev) => {
+        if (prev.planets.includes(planet.name)) return prev;
+        const next = { ...prev, planets: [...prev.planets, planet.name] };
+        saveProgress(next);
+        return next;
+      });
+    }
   }, []);
 
   const handleHoverPlanet = useCallback((planet: PlanetData | null) => {
@@ -141,7 +170,19 @@ export default function App() {
   }
 
   if (screen === "quest") {
-    return <QuestPanel onClose={backToCockpit} />;
+    return (
+      <QuestPanel
+        onClose={backToCockpit}
+        onProgress={(passed) =>
+          setProgress((prev) => {
+            if (prev.quest >= passed) return prev;
+            const next: ProgressState = { ...prev, quest: passed };
+            saveProgress(next);
+            return next;
+          })
+        }
+      />
+    );
   }
 
   if (screen === "astrolabe") {
@@ -157,11 +198,22 @@ export default function App() {
   }
 
   if (screen === "map") {
-    return <SpaceMap onClose={backToCockpit} />;
+    return (
+      <SpaceMap
+        onClose={backToCockpit}
+        onConstellations={() =>
+          setProgress((prev) => {
+            const next: ProgressState = { ...prev, constellations: prev.constellations + 1 };
+            saveProgress(next);
+            return next;
+          })
+        }
+      />
+    );
   }
 
   if (screen === "cockpit") {
-    return <Cockpit onGo={handleCockpitGo} />;
+    return <Cockpit onGo={handleCockpitGo} rank={currentRank(progress)} />;
   }
 
   if (screen === "games") {
@@ -170,17 +222,43 @@ export default function App() {
         <MiniGame
           level={activeLevel}
           onExit={() => setActiveLevel(null)}
-          onComplete={(lvl, stars) =>
-            setGameProgress((prev) => ({ ...prev, [lvl.index]: Math.max(prev[lvl.index] ?? 0, stars) }))
-          }
+          onComplete={(lvl, stars) => {
+            setProgress((prev) => {
+              const next: ProgressState = {
+                ...prev,
+                levels: { ...prev.levels, [lvl.index]: Math.max(prev.levels[lvl.index] ?? 0, stars) },
+                facts: prev.facts + 1,
+              };
+              saveProgress(next);
+              return next;
+            });
+            setToast("Награда и новый факт записаны в журнал");
+          }}
         />
       );
     }
     return (
       <GamesHub
-        progress={gameProgress}
+        progress={progress.levels}
         onClose={backToCockpit}
         onPlay={(lvl) => setActiveLevel(lvl)}
+        onRewards={() => setScreen("rewards")}
+        xp={totalXp(progress)}
+        rank={currentRank(progress)}
+        earned={ACHIEVEMENTS.filter((a) => a.check(progress)).length}
+        total={ACHIEVEMENTS.length}
+      />
+    );
+  }
+
+  if (screen === "rewards") {
+    return (
+      <Rewards
+        progress={progress}
+        onClose={() => {
+          setActiveLevel(null);
+          backToCockpit();
+        }}
       />
     );
   }
