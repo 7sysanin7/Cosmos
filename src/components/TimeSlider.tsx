@@ -7,6 +7,8 @@ interface TimeSliderProps {
   enabled: boolean;
   today: Date;
   dayOffset: number;
+  isPlaying?: boolean;
+  onTogglePlay?: () => void;
 }
 
 const RANGE_DAYS = 365;
@@ -34,7 +36,16 @@ function addDays(date: Date, days: number) {
   return new Date(date.getTime() + days * 86400000);
 }
 
-export default function TimeSlider({ value, onChange, onReset, enabled, today, dayOffset }: TimeSliderProps) {
+export default function TimeSlider({
+  value,
+  onChange,
+  onReset,
+  enabled,
+  today,
+  dayOffset,
+  isPlaying = true,
+  onTogglePlay,
+}: TimeSliderProps) {
   const maxOffset = RANGE_DAYS;
 
   const clamp = (n: number) => Math.min(maxOffset, Math.max(-maxOffset, n));
@@ -59,7 +70,20 @@ export default function TimeSlider({ value, onChange, onReset, enabled, today, d
       aria-disabled={!enabled}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-wider text-stone-400">Перемотка времени</span>
+        <div className="flex items-center gap-2">
+          {onTogglePlay && (
+            <button
+              type="button"
+              onClick={onTogglePlay}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-amber-400/50 bg-amber-400/15 text-[11px] text-amber-200 transition hover:bg-amber-400/30"
+              aria-label={isPlaying ? "Пауза" : "Продолжить движение планет"}
+              title={isPlaying ? "Пауза" : "Продолжить"}
+            >
+              {isPlaying ? "❚❚" : "▶"}
+            </button>
+          )}
+          <span className="text-[11px] uppercase tracking-wider text-stone-400">Перемотка времени</span>
+        </div>
         <span className="font-mono text-[12px] font-bold text-amber-200" data-testid="time-slider-date">
           {valueText}
         </span>

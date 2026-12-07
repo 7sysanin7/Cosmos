@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import SolarSystem3D from "./components/SolarSystem3D";
 import PlanetInfo, { SunInfo } from "./components/PlanetInfo";
-import Controls from "./components/Controls";
 import SpaceMap from "./components/SpaceMap";
 import GalaxyExplorer from "./components/GalaxyExplorer";
 import Astrolabe from "./components/Astrolabe";
@@ -47,10 +46,9 @@ type Screen =
 export default function App() {
   const [screen, setScreen] = useState<Screen>("cockpit");
   const [isPlaying, setIsPlaying] = useState(true);
-  const [speed, setSpeed] = useState(1);
   const [selectedPlanet, setSelectedPlanet] = useState<PlanetData | null>(null);
   const [hoveredPlanet, setHoveredPlanet] = useState<PlanetData | null>(null);
-  const [useRealPositions, setUseRealPositions] = useState(true);
+  const [useRealPositions] = useState(true);
   const [currentDate] = useState(new Date());
   const [showSun, setShowSun] = useState(false);
   const [clockTime, setClockTime] = useState(new Date());
@@ -131,10 +129,6 @@ export default function App() {
     setIsPlaying((prev) => !prev);
   }, []);
 
-  const handleSpeedChange = useCallback((newSpeed: number) => {
-    setSpeed(newSpeed);
-  }, []);
-
   const handleSelectPlanet = useCallback((planet: PlanetData | null) => {
     setSelectedPlanet(planet);
     setShowSun(false);
@@ -150,10 +144,6 @@ export default function App() {
 
   const handleHoverPlanet = useCallback((planet: PlanetData | null) => {
     setHoveredPlanet(planet);
-  }, []);
-
-  const handleToggleRealPositions = useCallback(() => {
-    setUseRealPositions((prev) => !prev);
   }, []);
 
   const formatClock = (date: Date) =>
@@ -316,7 +306,7 @@ export default function App() {
     <div className="relative w-full h-screen overflow-hidden bg-[#0a0f16]">
       <SolarSystem3D
         isPlaying={isPlaying}
-        speed={speed}
+        speed={1}
         selectedPlanet={selectedPlanet}
         onSelectPlanet={handleSelectPlanet}
         hoveredPlanet={hoveredPlanet}
@@ -341,17 +331,6 @@ export default function App() {
             {dayOffset === 0 ? "Реальные позиции планет" : `Перемотка: ${dayOffset > 0 ? "+" : ""}${dayOffset} дн.`}
           </p>
         )}
-      </div>
-
-      <div className="absolute left-4 top-40 z-20 hidden md:block">
-        <TimeSlider
-          value={shownDate}
-          onChange={handleSeekDate}
-          onReset={handleResetDate}
-          enabled={useRealPositions}
-          today={currentDate}
-          dayOffset={dayOffset}
-        />
       </div>
 
       {/* Back to cockpit */}
@@ -407,21 +386,6 @@ export default function App() {
           <div className="text-left">
             <p className="text-sm font-medium text-white">События и кометы</p>
             <p className="text-[10px] text-amber-300/80">Метеоры, затмения, кометы</p>
-          </div>
-        </button>
-
-        <button
-          onClick={handleToggleRealPositions}
-          className={`glass-panel px-4 py-2 flex items-center gap-2 transition-all cursor-pointer ${
-            useRealPositions ? "border-amber-400/50" : ""
-          }`}
-        >
-          <span className="text-lg">🌍</span>
-          <div className="text-left">
-            <p className="text-xs font-medium text-white">{useRealPositions ? "Реальные позиции" : "Анимация"}</p>
-          </div>
-          <div className={`relative w-9 h-5 rounded-full transition-colors ${useRealPositions ? "bg-amber-400" : "bg-stone-600"}`}>
-            <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all shadow ${useRealPositions ? "left-[18px]" : "left-0.5"}`} />
           </div>
         </button>
       </div>
@@ -486,8 +450,18 @@ export default function App() {
         </>
       )}
 
+      {/* Перемотка времени — на месте прежней панели скорости */}
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10">
-        <Controls isPlaying={isPlaying} onTogglePlay={handleTogglePlay} speed={speed} onSpeedChange={handleSpeedChange} />
+        <TimeSlider
+          value={shownDate}
+          onChange={handleSeekDate}
+          onReset={handleResetDate}
+          enabled={useRealPositions}
+          today={currentDate}
+          dayOffset={dayOffset}
+          isPlaying={isPlaying}
+          onTogglePlay={handleTogglePlay}
+        />
       </div>
 
       {/* Mobile planet list */}
