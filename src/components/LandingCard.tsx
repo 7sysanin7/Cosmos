@@ -36,11 +36,12 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
             nameEn: neb.nameEn,
             icon: neb.icon,
             color: "#a78bfa",
-            description: neb.info,
+            description: neb.what || neb.info,
             facts: neb.facts.map((t) => ({ icon: "🌌", text: t })),
             passport: [
-              { label: "Тип", value: "Туманность / глубокий космос" },
-              { label: "Что внутри", value: "Газ, пыль и молодые звёзды" },
+              { label: "Что это", value: neb.badge },
+              { label: "Своими словами", value: neb.short || "объект глубокого космоса" },
+              ...neb.inside.map((item, i) => ({ label: i === 0 ? "Что внутри" : " ", value: item })),
             ],
             headline: "",
           }

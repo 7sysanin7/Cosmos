@@ -444,6 +444,23 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                 <circle cx="50" cy="46" r="3.2" fill={`url(#core-${neb.id})`} />
                 <circle cx="50" cy="46" r="1.1" fill="#fffaf0" />
               </svg>
+              {/* Подпись прямо на карте: что это за объект и что внутри */}
+              <span
+                className="pointer-events-none absolute left-1/2 top-full mt-0.5 w-40 -translate-x-1/2 text-center"
+                style={{ opacity: 0.5 + 0.5 * r }}
+              >
+                <span className="block whitespace-normal text-[11px] font-semibold leading-tight text-white/90 [text-shadow:0_0_3px_#070b11,0_0_6px_#070b11]">
+                  {neb.nameRu.replace("Туманность ", "")}
+                </span>
+                <span className="mt-0.5 inline-block rounded-full bg-white/10 px-1.5 py-[1px] text-[9px] uppercase tracking-wide text-sky-200/90">
+                  {neb.badge}
+                </span>
+                {neb.short && (
+                  <span className="mt-0.5 block whitespace-normal text-[9px] leading-tight text-white/55">
+                    {neb.short}
+                  </span>
+                )}
+              </span>
             </button>
           );
         })}
