@@ -731,7 +731,19 @@ export default function SolarSystemCanvas({
     lastTimeRef.current = performance.now();
     animationRef.current = requestAnimationFrame(draw);
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(animationRef.current);
+      } else {
+        lastTimeRef.current = performance.now();
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = requestAnimationFrame(draw);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", resize);
       cancelAnimationFrame(animationRef.current);
     };
