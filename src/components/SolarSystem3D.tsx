@@ -2,6 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PlanetData } from "../data/planets";
 import { createSolarScene, PlanetLabel, SceneHandle } from "../scene/createSolarScene";
 import SolarSystemCanvas from "./SolarSystemCanvas";
+import {
+  MELODIES,
+  getAudioSettings,
+  getMelodyIndex,
+  nextMelody,
+  setAudioSettings,
+  setMelodyIndex,
+  startMusic,
+  stopMusic,
+  unlockAudio,
+} from "../audio/sound";
 
 interface SolarSystem3DProps {
   isPlaying: boolean;
@@ -30,6 +41,8 @@ export default function SolarSystem3D(props: SolarSystem3DProps) {
   const [view, setView] = useState<CameraView>("perspective");
   const [ready, setReady] = useState(false);
   const [labels, setLabels] = useState<PlanetLabel[]>([]);
+  const [audio, setAudioState] = useState(() => getAudioSettings());
+  const [melodyIdx, setMelodyIdx] = useState(() => getMelodyIndex());
 
   const { isPlaying, selectedPlanet, onSelectPlanet, onHoverPlanet, currentDate, seekDate } = props;
 
@@ -129,6 +142,69 @@ export default function SolarSystem3D(props: SolarSystem3DProps) {
 
       <div className="absolute bottom-24 right-4 z-20 hidden md:bottom-4 md:block">
         <div className="atlas-panel p-2">
+          <p className="mb-1.5 px-1 text-[9px] uppercase tracking-[0.2em] text-[#8a8378]">Звук</p>
+          <div className="mb-2 flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudio();
+                const next = setAudioSettings({ music: !audio.music });
+                if (next.music) startMusic();
+                else stopMusic();
+                setAudioState(next);
+              }}
+              className={`atlas-button justify-start ${audio.music ? "atlas-button-primary" : ""}`}
+              aria-pressed={audio.music}
+            >
+              <span aria-hidden="true">{audio.music ? "🎵" : "🔇"}</span>
+              Музыка
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudio();
+                const next = setAudioSettings({ sound: !audio.sound });
+                setAudioState(next);
+              }}
+              className={`atlas-button justify-start ${audio.sound ? "atlas-button-primary" : ""}`}
+              aria-pressed={audio.sound}
+            >
+              <span aria-hidden="true">{audio.sound ? "🔊" : "🔈"}</span>
+              Звуки
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudio();
+                const m = nextMelody();
+                setMelodyIdx(getMelodyIndex());
+                if (!getAudioSettings().music) {
+                  const next = setAudioSettings({ music: true });
+                  setAudioState(next);
+                }
+                startMusic();
+                void m;
+              }}
+              className="atlas-button justify-start"
+              title="Сменить мелодию"
+            >
+              <span aria-hidden="true">🎼</span>
+              {MELODIES[melodyIdx].name}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                unlockAudio();
+                setMelodyIndex(melodyIdx - 1);
+                setMelodyIdx(getMelodyIndex());
+              }}
+              className="atlas-button justify-start"
+              title="Предыдущая мелодия"
+            >
+              <span aria-hidden="true">◀</span>
+              Назад
+            </button>
+          </div>
           <p className="mb-1.5 px-1 text-[9px] uppercase tracking-[0.2em] text-[#8a8378]">Вид</p>
           <div className="flex flex-col gap-1">
             {VIEWS.map((v) => (
@@ -145,7 +221,7 @@ export default function SolarSystem3D(props: SolarSystem3DProps) {
             ))}
           </div>
           <p className="mt-1.5 max-w-[112px] px-1 text-[9px] leading-3 text-[#8a8378]">
-            Тяни мышью — поворот, колесо — масштаб
+            {MELODIES[melodyIdx].hint}
           </p>
         </div>
       </div>

@@ -174,36 +174,194 @@ export function playSfx(name: SfxName): void {
 let musicTimer: ReturnType<typeof setInterval> | null = null;
 let musicWanted = false;
 
-/** Пентатоника — звучит «космически» и не конфликтует сама с собой. */
-const CHORDS: number[][] = [
-  [220.0, 261.63, 329.63],
-  [196.0, 246.94, 293.66],
-  [174.61, 220.0, 261.63],
-  [196.0, 261.63, 329.63],
+export interface Melody {
+  id: string;
+  name: string;
+  hint: string;
+  bpmDelay: number;
+  chords: number[][];
+  /** Высокие «космические» ноты поверх аккордов. */
+  sparkle: boolean;
+  /** Низкий гул — космический шум. */
+  rumble: boolean;
+  wave: OscillatorType;
+  volume: number;
+}
+
+/**
+ * Пять тем — от тихой созерцательной до бодрой с космическими шумами.
+ * Все построены на простых аккордах и синтезируются на лету: ни одного
+ * аудиофайла, поэтому никаких ограничений по авторским правам.
+ */
+export const MELODIES: Melody[] = [
+  {
+    id: "drift",
+    name: "Дрейф",
+    hint: "тихо и созерцательно",
+    bpmDelay: 7200,
+    chords: [
+      [174.61, 220.0, 261.63],
+      [155.56, 196.0, 233.08],
+      [164.81, 207.65, 246.94],
+    ],
+    sparkle: false,
+    rumble: true,
+    wave: "sine",
+    volume: 0.02,
+  },
+  {
+    id: "orbit",
+    name: "Орбита",
+    hint: "спокойно, ровно",
+    bpmDelay: 6000,
+    chords: [
+      [220.0, 261.63, 329.63],
+      [196.0, 246.94, 293.66],
+      [174.61, 220.0, 261.63],
+      [196.0, 261.63, 329.63],
+    ],
+    sparkle: false,
+    rumble: false,
+    wave: "triangle",
+    volume: 0.026,
+  },
+  {
+    id: "pulsar",
+    name: "Пульсар",
+    hint: "ритмично, с космическим гулом",
+    bpmDelay: 4200,
+    chords: [
+      [261.63, 329.63, 392.0],
+      [233.08, 293.66, 349.23],
+      [220.0, 277.18, 329.63],
+      [246.94, 311.13, 369.99],
+    ],
+    sparkle: true,
+    rumble: true,
+    wave: "triangle",
+    volume: 0.03,
+  },
+  {
+    id: "nebula",
+    name: "Туманность",
+    hint: "широко, со свечением",
+    bpmDelay: 5200,
+    chords: [
+      [146.83, 185.0, 220.0],
+      [164.81, 207.65, 246.94],
+      [130.81, 164.81, 196.0],
+      [146.83, 185.0, 233.08],
+    ],
+    sparkle: true,
+    rumble: false,
+    wave: "sine",
+    volume: 0.028,
+  },
+  {
+    id: "journey",
+    name: "Полёт",
+    hint: "нейтрально-позитивно, «ППК»",
+    bpmDelay: 3400,
+    chords: [
+      [261.63, 329.63, 392.0],
+      [293.66, 369.99, 440.0],
+      [329.63, 415.3, 493.88],
+      [293.66, 369.99, 466.16],
+    ],
+    sparkle: true,
+    rumble: true,
+    wave: "triangle",
+    volume: 0.032,
+  },
 ];
 
-function playChord(notes: number[]): void {
+let melodyIndex = 0;
+
+export function getMelodyIndex(): number {
+  return melodyIndex;
+}
+
+export function getMelody(): Melody {
+  return MELODIES[melodyIndex];
+}
+
+export function setMelodyIndex(index: number): Melody {
+  melodyIndex = ((index % MELODIES.length) + MELODIES.length) % MELODIES.length;
+  if (musicTimer) {
+    stopMusic();
+    startMusic();
+  }
+  return MELODIES[melodyIndex];
+}
+
+export function nextMelody(): Melody {
+  return setMelodyIndex(melodyIndex + 1);
+}
+
+function playChord(notes: number[], melody: Melody): void {
   const ac = getCtx();
   if (!ac) return;
+  const attack = melody.sparkle ? 0.35 : 1.2;
+  const length = melody.bpmDelay / 1000 + 1.2;
+
   notes.forEach((freq, idx) => {
     const osc = ac.createOscillator();
     const gain = ac.createGain();
     const filter = ac.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 900;
-    osc.type = idx === 0 ? "sine" : "triangle";
+    filter.frequency.value = melody.sparkle ? 1600 : 900;
+    osc.type = idx === 0 ? "sine" : melody.wave;
     osc.frequency.value = freq;
-    const vol = 0.028 / (idx + 1);
+    const vol = melody.volume / (idx + 1.2);
     const now = ac.currentTime;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 1.6);
-    gain.gain.linearRampToValueAtTime(0.0001, now + 6.2);
+    gain.gain.linearRampToValueAtTime(vol, now + attack);
+    gain.gain.linearRampToValueAtTime(0.0001, now + length);
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(ac.destination);
     osc.start(now);
-    osc.stop(now + 6.4);
+    osc.stop(now + length + 0.05);
   });
+
+  if (melody.sparkle) {
+    /* редкие высокие «искорки» — почти как у ППК */
+    const top = notes[notes.length - 1] * 4;
+    [0, 0.9, 2.1].forEach((delay) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.value = top * (0.995 + Math.random() * 0.01);
+      const now = ac.currentTime + delay;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(melody.volume * 0.22, now + 0.4);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 1.9);
+    });
+  }
+
+  if (melody.rumble) {
+    /* низкий гул — «космический фон» */
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    const filter = ac.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 220;
+    osc.type = "sawtooth";
+    osc.frequency.value = notes[0] / 4;
+    const now = ac.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(melody.volume * 0.5, now + 1.4);
+    gain.gain.linearRampToValueAtTime(0.0001, now + length);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + length + 0.05);
+  }
 }
 
 export function startMusic(): void {
@@ -215,11 +373,12 @@ export function startMusic(): void {
   let step = 0;
   const tick = () => {
     if (!settings.music) return;
-    playChord(CHORDS[step % CHORDS.length]);
+    const melody = getMelody();
+    playChord(melody.chords[step % melody.chords.length], melody);
     step += 1;
   };
   tick();
-  musicTimer = setInterval(tick, 6200);
+  musicTimer = setInterval(tick, getMelody().bpmDelay);
 }
 
 export function stopMusic(): void {

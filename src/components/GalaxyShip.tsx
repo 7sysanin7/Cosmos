@@ -349,11 +349,29 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {/* Млечный Путь: широкое светящееся облако звёзд по диагонали кадра */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              "conic-gradient(from 20deg at 50% 50%, rgba(120,90,220,0.12), rgba(40,120,220,0.05), rgba(200,80,160,0.09), rgba(120,90,220,0.12))",
+              "linear-gradient(114deg, transparent 34%, rgba(96,116,200,0.10) 46%, rgba(186,170,235,0.16) 51%, rgba(96,116,200,0.10) 56%, transparent 68%)",
+            filter: "blur(18px)",
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 60% 34% at 52% 50%, rgba(120,100,210,0.13), transparent 72%)",
+          }}
+        />
+        {/* пылевые полосы — для объёма */}
+        <div
+          className="absolute inset-0 opacity-70"
+          style={{
+            background:
+              "linear-gradient(117deg, transparent 42%, rgba(8,7,15,0.55) 49%, rgba(8,7,15,0.25) 53%, transparent 60%)",
+            filter: "blur(9px)",
           }}
         />
         {starfield.map((st, i) => (
@@ -385,27 +403,47 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
 
         {NEBULA_OBJECTS.map((neb) => {
           const r = revealAt(zoom, 1.2);
+          /* Реалистичная туманность: многослойное облако газа вместо эмодзи. */
+          const hue = neb.id.endsWith("4") ? "255,140,190" : neb.id.endsWith("0") ? "130,150,255" : "150,120,255";
           return (
             <button
               key={neb.id}
               type="button"
               onClick={() => handleSelect({ kind: "nebula", id: neb.id })}
-              className="absolute flex h-24 w-24 items-center justify-center rounded-full"
+              className="group absolute flex h-28 w-28 items-center justify-center rounded-full transition-transform hover:scale-105"
               style={{
                 left: 0,
                 top: 0,
                 transform: `translate(${neb.x}px, ${neb.y}px) translate(-50%, -50%)`,
-                opacity: 0.35 + 0.55 * r,
+                opacity: 0.3 + 0.6 * r,
                 pointerEvents: r > 0.3 ? "auto" : "none",
               }}
               aria-label={neb.nameRu}
               title={neb.nameRu}
             >
               <span
-                className="absolute inset-0 rounded-full blur-md"
-                style={{ background: "radial-gradient(circle, rgba(150,120,255,0.55), transparent 70%)" }}
+                className="absolute inset-[-18%] rounded-full blur-xl"
+                style={{
+                  background: `radial-gradient(circle at 40% 38%, rgba(${hue},0.34), rgba(${hue},0.10) 45%, transparent 72%)`,
+                }}
               />
-              <span className="relative text-2xl">{neb.icon}</span>
+              <span
+                className="absolute inset-[6%] rounded-full blur-[3px]"
+                style={{
+                  background: `radial-gradient(ellipse at 46% 42%, rgba(${hue},0.55), rgba(${hue},0.18) 52%, transparent 78%)`,
+                }}
+              />
+              <svg viewBox="0 0 100 100" className="relative h-full w-full opacity-90">
+                <defs>
+                  <radialGradient id={`core-${neb.id}`}>
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+                    <stop offset="35%" stopColor="#ffe9c9" stopOpacity="0.7" />
+                    <stop offset="100%" stopColor="#ffd7a1" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+                <circle cx="50" cy="46" r="3.2" fill={`url(#core-${neb.id})`} />
+                <circle cx="50" cy="46" r="1.1" fill="#fffaf0" />
+              </svg>
             </button>
           );
         })}
@@ -435,31 +473,68 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                     <button
                       type="button"
                       onClick={() => handleSelect({ kind: "planet", id: planet.id })}
-                      className="absolute rounded-full transition-[box-shadow,filter] hover:brightness-125 hover:ring-2 hover:ring-white/70"
+                      className="group absolute rounded-full transition-[filter] hover:brightness-125"
                       style={{
                         left: 0,
                         top: 0,
                         width: size,
                         height: size,
                         transform: `translate(${pos.x}px, ${pos.y}px) translate(-50%, -50%)`,
-                        background: `radial-gradient(circle at 35% 30%, ${planet.colors[0]}, ${planet.colors[1]})`,
-                        boxShadow: `0 0 ${planet.radius * 2.2}px ${planet.colors[0]}66`,
                       }}
                       aria-label={`${planet.nameRu} — планета звезды ${star.nameRu}`}
                     >
+                      {/* гало атмосферы */}
+                      <span
+                        className="absolute inset-[-14%] rounded-full"
+                        style={{
+                          background: `radial-gradient(circle, ${planet.colors[0]}5c, transparent 68%)`,
+                          filter: "blur(3px)",
+                        }}
+                      />
+                      {/* диск планеты: свет слева сверху, тень справа снизу */}
+                      <span
+                        className="absolute inset-0 overflow-hidden rounded-full"
+                        style={{
+                          background: `
+                            radial-gradient(circle at 32% 26%, ${planet.colors[0]} 0%, ${planet.colors[0]} 18%, ${planet.colors[1]} 62%, #05080d 108%)`,
+                          boxShadow: `inset -${size * 0.16}px -${size * 0.16}px ${size * 0.3}px rgba(0,0,0,0.72), 0 0 ${size * 0.5}px ${planet.colors[0]}40`,
+                        }}
+                      >
+                        {/* терминатор — мягкая граница дня и ночи */}
+                        <span
+                          className="absolute inset-0 rounded-full"
+                          style={{
+                            background:
+                              "radial-gradient(circle at 78% 74%, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.28) 42%, transparent 68%)",
+                          }}
+                        />
+                        {/* блик */}
+                        <span
+                          className="absolute rounded-full"
+                          style={{
+                            left: "20%",
+                            top: "16%",
+                            width: "26%",
+                            height: "20%",
+                            background: "radial-gradient(circle, rgba(255,255,255,0.55), transparent 70%)",
+                            filter: "blur(1px)",
+                          }}
+                        />
+                      </span>
                       {planet.ring && (
                         <span
-                          className="absolute left-1/2 top-1/2 rounded-[50%] border"
+                          className="absolute left-1/2 top-1/2 rounded-[50%]"
                           style={{
-                            width: "230%",
-                            height: "62%",
+                            width: "238%",
+                            height: "58%",
                             transform: "translate(-50%, -50%) rotate(-18deg)",
-                            borderColor: `${planet.colors[0]}bb`,
+                            border: `${Math.max(1, size * 0.11)}px solid ${planet.colors[0]}88`,
+                            boxShadow: `0 0 ${size * 0.16}px ${planet.colors[0]}55`,
                           }}
                         />
                       )}
                       {star.nameEn !== "Sun" && (
-                        <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] text-white/75">
+                        <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] tracking-wide text-white/60 transition group-hover:text-white/90">
                           {planet.nameRu}
                         </span>
                       )}
