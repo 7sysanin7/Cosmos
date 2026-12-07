@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import SolarSystemCanvas from "./components/SolarSystemCanvas";
+import SolarSystem3D from "./components/SolarSystem3D";
 import PlanetInfo, { SunInfo } from "./components/PlanetInfo";
 import Controls from "./components/Controls";
 import SpaceMap from "./components/SpaceMap";
@@ -10,9 +10,12 @@ import EventsPanel from "./components/EventsPanel";
 import Cockpit, { CockpitDest } from "./components/Cockpit";
 import TechHangar from "./components/TechHangar";
 import TimeSlider from "./components/TimeSlider";
-import { PLANETS, PlanetData } from "./data/planets";
+import GamesHub from "./components/GamesHub";
+import MiniGame from "./components/MiniGame";
+import Vanya from "./components/Vanya";
+import { LevelConfig } from "./data/miniGameLevels";import { PLANETS, PlanetData } from "./data/planets";
 
-type Screen = "cockpit" | "solar" | "galaxy" | "map" | "events" | "astrolabe" | "quest" | "hangar";
+type Screen = "cockpit" | "solar" | "galaxy" | "map" | "events" | "astrolabe" | "quest" | "hangar" | "games";
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("cockpit");
@@ -25,6 +28,8 @@ export default function App() {
   const [showSun, setShowSun] = useState(false);
   const [clockTime, setClockTime] = useState(new Date());
   const [seekDate, setSeekDate] = useState<Date | null>(null);
+  const [gameProgress, setGameProgress] = useState<Record<number, number>>({});
+  const [activeLevel, setActiveLevel] = useState<LevelConfig | null>(null);
 
   const dayOffset = seekDate
     ? Math.round((seekDate.getTime() - currentDate.getTime()) / 86400000)
@@ -159,9 +164,30 @@ export default function App() {
     return <Cockpit onGo={handleCockpitGo} />;
   }
 
+  if (screen === "games") {
+    if (activeLevel) {
+      return (
+        <MiniGame
+          level={activeLevel}
+          onExit={() => setActiveLevel(null)}
+          onComplete={(lvl, stars) =>
+            setGameProgress((prev) => ({ ...prev, [lvl.index]: Math.max(prev[lvl.index] ?? 0, stars) }))
+          }
+        />
+      );
+    }
+    return (
+      <GamesHub
+        progress={gameProgress}
+        onClose={backToCockpit}
+        onPlay={(lvl) => setActiveLevel(lvl)}
+      />
+    );
+  }
+
   return (
     <div className="relative w-full h-screen overflow-hidden bg-[#0a0f16]">
-      <SolarSystemCanvas
+      <SolarSystem3D
         isPlaying={isPlaying}
         speed={speed}
         selectedPlanet={selectedPlanet}
@@ -316,6 +342,21 @@ export default function App() {
       {selectedPlanet && !showSun && (
         <div className="absolute top-20 right-4 z-20">
           <PlanetInfo planet={selectedPlanet} onClose={() => setSelectedPlanet(null)} />
+        </div>
+      )}
+
+      {/* Ваня появляется вместе с окнами информации */}
+      {(showSun || selectedPlanet) && (
+        <div className="pointer-events-none absolute bottom-24 left-4 z-30 md:bottom-6">
+          <Vanya
+            mood="talk"
+            size={128}
+            speech={
+              showSun
+                ? "Это Солнце! Оно даёт свет и тепло всем планетам. Хочешь, расскажу интересный факт?"
+                : `Привет! Я Ваня. Это ${selectedPlanet?.nameRu}. Могу рассказать, что здесь интересного.`
+            }
+          />
         </div>
       )}
 

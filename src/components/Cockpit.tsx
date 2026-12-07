@@ -10,6 +10,7 @@ export type CockpitDest =
   | { kind: "astrolabe" }
   | { kind: "quest" }
   | { kind: "hangar" }
+  | { kind: "games" }
   | { kind: "planet"; planet: PlanetData }
   | { kind: "sun" };
 
@@ -25,6 +26,7 @@ const NAV: { id: CockpitDest["kind"]; icon: string; title: string; hint: string;
   { id: "astrolabe", icon: "🕰️", title: "Астролябия", hint: "День и ночь на небе", color: "yellow" },
   { id: "quest", icon: "🎮", title: "Космический квест", hint: "Вопросы и факты", color: "emerald" },
   { id: "hangar", icon: "🛰️", title: "Войти на станцию / в корабль", hint: "Станция, шаттл, ракета, спутник", color: "sky" },
+  { id: "games", icon: "⭐", title: "Игровая палуба с Ваней", hint: "4 игры · 60 уровней", color: "rose" },
 ];
 
 const COLOR_CLASSES: Record<string, { ring: string; glow: string; text: string }> = {
