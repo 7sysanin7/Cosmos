@@ -5,6 +5,23 @@
 
 ---
 
+## [1.1.1] — 2026-12-07
+
+### Исправлено
+- Кнопка «🧑‍🚀 Рассмотреть скафандр по деталям» в отсеке «Скафандры» открывала пустоту: `SuitViewer` не рендерился, хотя состояние переключалось (`src/components/StationInterior.tsx`).
+- `index.html` подключал несуществующий `/src/main.jsx` — точка входа переведена на `/src/main.tsx`.
+
+### Изменено
+- Удалены 12 неиспользуемых зависимостей (`@dnd-kit/*`, `@supabase/supabase-js`, `canvas-confetti`, `date-fns`, `framer-motion`, `lucide-react`, `react-router-dom`, `recharts`, `uuid` и их `@types`). Остались только `react` и `react-dom` — сборка и бандл не изменились, значит мёртвый вес только в `node_modules`.
+- Убран мёртвый код: `hashNoise`, `MOON_PERIOD_DAYS`, `VIEW_RADIUS`, неиспользуемые импорты и локальные переменные (всего 11 мест).
+- `tsconfig.json`: включены `noUnusedLocals` и `noUnusedParameters` — регрессии с мёртвым кодом теперь ловятся на `npm run typecheck`.
+- `vite` обновлён до 6.4.6; `@types/react`/`@types/react-dom` выровнены по фактическим версиям.
+
+### Безопасность
+- `npm audit`: 5 уязвимостей (3 high, 2 moderate) → **0**. Закрыты high в `vite` (launch-editor, произвольное исполнение команд на Windows) и `react-router` (была транзитивной через неиспользуемую зависимость), high в `source-map-js`, moderate в `uuid`.
+
+---
+
 ## [1.1.0] — 2026-12-04
 
 ### Добавлено

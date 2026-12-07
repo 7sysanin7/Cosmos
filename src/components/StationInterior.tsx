@@ -292,6 +292,7 @@ export default function StationInterior({
           </div>
         </div>
       </div>
+      {showSuit && <SuitViewer onClose={() => setShowSuit(false)} />}
     </div>
   );
 }

@@ -96,8 +96,6 @@ export default function Astrolabe({ onClose }: { onClose: () => void }) {
                 ))}
                 {/* sun path over the year */}
                 {[0, 3, 6, 9].map((m) => {
-                  const d = solarDeclination(m) * (Math.PI / 180);
-                  const lat = (place.lat * Math.PI) / 180;
                   const alt = 90 - place.lat + solarDeclination(m);
                   const y = 50 - Math.max(0, alt) * 0.45;
                   return (

@@ -16,7 +16,6 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 4.5;
 const SHIP_SPEED = 130;
 const DOCK_DISTANCE = 9;
-const VIEW_RADIUS = 100;
 
 interface ShipState {
   x: number;

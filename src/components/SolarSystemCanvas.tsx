@@ -1,8 +1,8 @@
 import { useRef, useEffect, useCallback, useState } from "react";
-import { PLANETS, PlanetData, SUN_DATA } from "../data/planets";
+import { PLANETS, PlanetData } from "../data/planets";
 import { calculatePlanetPositions, PlanetRealPosition } from "../utils/planetPositions";
 import { COMETS, CometData } from "../data/comets";
-import { PLANET_MOONS, MoonInfo } from "../data/moonsProbes";
+import { PLANET_MOONS } from "../data/moonsProbes";
 
 interface SolarSystemCanvasProps {
   isPlaying: boolean;
@@ -17,7 +17,6 @@ interface SolarSystemCanvasProps {
 
 export type CameraMode = "top" | "perspective" | "window" | "firstperson";
 
-const MOON_PERIOD_DAYS = 27.321661;
 const ANIMATION_DAYS_PER_SECOND = 6;
 
 const CAMERA_PRESETS: Record<CameraMode, { elev: number; yaw: number; dist: number; focal: number }> = {
@@ -144,11 +143,6 @@ function cometWorldPosition(comet: CometData, simDays: number) {
     theta,
     r,
   };
-}
-
-function hashNoise(seed: number) {
-  const x = Math.sin(seed * 127.1) * 43758.5453;
-  return x - Math.floor(x);
 }
 
 export default function SolarSystemCanvas({

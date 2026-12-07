@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { PlanetData, SUN_DATA } from "../data/planets";
 import { PLANET_MOONS, PLANET_PROBES, SUN_PROBES } from "../data/moonsProbes";
-import { PLANET_PASSPORTS, SUN_PROFILE } from "../data/passports";
+import { PLANET_PASSPORTS } from "../data/passports";
 
 interface PlanetInfoProps {
   planet: PlanetData | null;
