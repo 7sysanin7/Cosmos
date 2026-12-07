@@ -23,7 +23,7 @@ export function textureUrl(name: string): string {
 
 /** Радиус планеты в сцене: реальный размер сжатый по корню, чтобы Меркурий был виден. */
 export function sceneRadius(planet: PlanetData): number {
-  return Math.max(0.32, Math.pow(planet.radius / 6371, 0.42) * 0.9);
+  return Math.max(0.3, Math.pow(planet.radius / 6371, 0.38) * 0.78);
 }
 
 /** Радиус орбиты в сцене: сжатая логарифмическая шкала, чтобы всё влезло в кадр. */
