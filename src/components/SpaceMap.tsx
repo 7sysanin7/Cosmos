@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useMemo } from "react";
 import { BRIGHT_STARS, CONSTELLATIONS, Star } from "../data/spaceMap";
 import { ZODIAC, ZodiacSign } from "../data/zodiac";
+import { horoscopeFor } from "../data/zodiacHoroscope";
 import Vanya from "./Vanya";
 import ConstellationArt from "./ConstellationArt";
 
@@ -474,13 +475,47 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
               ✕
             </button>
           </div>
-          <p className="text-[12px] leading-5" style={{ color: PALETTE.soft }}>
+          <p className="text-[14px] leading-6" style={{ color: PALETTE.soft }}>
             {selectedZodiac.myth}
           </p>
-          <p className="mt-2 text-[11px] leading-5" style={{ color: PALETTE.accent }}>
+          <p className="mt-2 text-[13px] leading-6" style={{ color: PALETTE.accent }}>
             💡 {selectedZodiac.fact}
           </p>
-          <p className="mt-2 text-[10px] leading-4" style={{ color: PALETTE.muted }}>
+
+          {(() => {
+            const h = horoscopeFor(selectedZodiac.id);
+            if (!h) return null;
+            return (
+              <div className="mt-3 rounded border border-[#c89b6c]/30 bg-[#0e151d]/80 p-3">
+                <p className="atlas-eyebrow">характер знака</p>
+                <p className="atlas-heading mt-1 text-[16px] font-bold" style={{ color: PALETTE.text }}>
+                  {h.type}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {h.traits.map((t) => (
+                    <span
+                      key={t}
+                      className="rounded-full border border-[#c89b6c]/40 bg-[#e8a33d]/10 px-2.5 py-1 text-[13px]"
+                      style={{ color: PALETTE.accent }}
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-2.5 text-[14px] leading-6" style={{ color: PALETTE.soft }}>
+                  {h.strong}
+                </p>
+                <p className="mt-2 text-[14px] leading-6" style={{ color: PALETTE.text }}>
+                  <span className="font-semibold" style={{ color: PALETTE.accent }}>
+                    Тебе хорошо даётся:{" "}
+                  </span>
+                  {h.goodAt}
+                </p>
+              </div>
+            );
+          })()}
+
+          <p className="mt-2.5 text-[12px] leading-5" style={{ color: PALETTE.muted }}>
             Созвездия зодиака — 12 участков неба, через которые проходит Солнце за год. Гороскоп — древняя традиция,
             а не наука: астрономия изучает звёзды измерениями.
           </p>
