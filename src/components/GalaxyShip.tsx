@@ -36,10 +36,6 @@ function revealAt(zoom: number, reveal: number) {
   return clamp((zoom - reveal * 0.55) / (reveal * 0.65), 0, 1);
 }
 
-function sameTarget(a: Target, b: Target) {
-  return a.kind === b.kind && a.id === b.id;
-}
-
 /**
  * Имя экзопланеты — это имя её звезды плюс строчная латинская буква
  * ("Kepler-442" → "Kepler-442b"). Подписывать обе подписи рядом нельзя:
@@ -162,17 +158,15 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
   }, []);
 
   const handleSelect = useCallback((target: Target) => {
-    const now = performance.now();
-    if (lastTapRef.current.target && sameTarget(lastTapRef.current.target, target) && now - lastTapRef.current.at < 3500) {
-      onLandRef.current(target);
-      lastTapRef.current = { target: null, at: 0 };
-      return;
-    }
-    lastTapRef.current = { target, at: now };
+    /* Один клик сразу открывает карточку: подписи на карте убраны, и прежнее
+        «двойное нажатие» никак не угадать. Полёт к объекту — за камерой. */
+    lastTapRef.current = { target: null, at: 0 };
     const pos = targetPosition(target);
-    if (!pos) return;
-    startFlight({ x: pos.x, y: pos.y });
-    setZoom((z) => clamp(Math.max(z, pos.reveal * 2.1), MIN_ZOOM, MAX_ZOOM));
+    if (pos) {
+      startFlight({ x: pos.x, y: pos.y });
+      setZoom((z) => clamp(Math.max(z, pos.reveal * 2.1), MIN_ZOOM, MAX_ZOOM));
+    }
+    onLandRef.current(target);
   }, [startFlight]);
 
   const toWorld = useCallback((clientX: number, clientY: number) => {
@@ -338,7 +332,7 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
     setZoom((z) => clamp(z * factor, MIN_ZOOM, MAX_ZOOM));
   }, []);
 
-  const shipSize = clamp(34 + zoom * 13, 34, 58);
+  const shipSize = clamp(52 + zoom * 22, 52, 96);
 
   const visiblePlanetCount = useMemo(() => {
     let n = 0;
@@ -415,22 +409,17 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
 
         {NEBULA_OBJECTS.map((neb) => {
           const r = revealAt(zoom, 1.2);
-          /* Подпись проявляется только на ближнем плане: общий вид остаётся чистым. */
-          const labelAlpha = clamp((zoom - 1.35) / 0.6, 0, 1);
           /* Реалистичная туманность: многослойное облако газа вместо эмодзи. */
           const hue = neb.id.endsWith("4") ? "255,140,190" : neb.id.endsWith("0") ? "130,150,255" : "150,120,255";
           return (
-            <button
+            <div
               key={neb.id}
-              type="button"
-              onClick={() => handleSelect({ kind: "nebula", id: neb.id })}
-              className="group absolute flex h-28 w-28 items-center justify-center rounded-full transition-transform hover:scale-105"
+              className="pointer-events-none absolute flex h-28 w-28 items-center justify-center rounded-full"
               style={{
                 left: 0,
                 top: 0,
                 transform: `translate(${neb.x}px, ${neb.y}px) translate(-50%, -50%)`,
                 opacity: 0.3 + 0.6 * r,
-                pointerEvents: r > 0.3 ? "auto" : "none",
               }}
               aria-label={neb.nameRu}
               title={neb.nameRu}
@@ -458,22 +447,10 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                 <circle cx="50" cy="46" r="3.2" fill={`url(#core-${neb.id})`} />
                 <circle cx="50" cy="46" r="1.1" fill="#fffaf0" />
               </svg>
-              {/* Подпись появляется только при приближении — на общем плане карта остаётся чистым звёздным полем.
-                  Второй строкой идёт только тип объекта: подробности — в карточке по клику. */}
-              {labelAlpha > 0.02 && (
-                <span
-                  className="pointer-events-none absolute left-1/2 top-full mt-0.5 max-w-[132px] -translate-x-1/2 text-center"
-                  style={{ opacity: labelAlpha }}
-                >
-                  <span className="block whitespace-normal text-[11px] font-semibold leading-tight text-white/90 [text-shadow:0_0_3px_#070b11,0_0_6px_#070b11]">
-                    {neb.nameRu.replace("Туманность ", "")}
-                  </span>
-                  <span className="mt-0.5 inline-block rounded-full bg-[#070b11]/80 px-1.5 py-[1px] text-[9px] uppercase tracking-wide text-sky-200/90">
-                    {neb.badge}
-                  </span>
-                </span>
-              )}
-            </button>
+              {/* Туманность — только фон. Клик обрабатывает карта через pickAt,
+                  поэтому вложенной кнопки нет: иначе pointerdown контейнера
+                  перехватывает нажатие и карточка не открывается. */}
+            </div>
           );
         })}
 
@@ -623,22 +600,8 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                 </div>
               )}
 
-              {star.nameEn === "Sun" && (
-                <div
-                  className="pointer-events-none absolute flex flex-col items-center whitespace-nowrap"
-                  style={{
-                    left: 0,
-                    top: 0,
-                    transform: `translate(${star.x}px, ${star.y - star.size - 14}px) translate(-50%, -100%)`,
-                  }}
-                  data-earth-marker="home"
-                >
-                  <span className="rounded-full border border-amber-300/60 bg-amber-500/15 px-2 py-[2px] text-[9px] font-semibold tracking-wide text-amber-100 shadow-[0_0_12px_rgba(34,211,238,0.35)]">
-                    🌍 ТЫ ЗДЕСЬ · ЗЕМЛЯ
-                  </span>
-                  <span className="mt-[2px] h-3 w-px bg-amber-300/70" />
-                </div>
-              )}
+              {/* Метка «Ты здесь» рядом с Солнцем убрана: при приближении она
+                  налезала на корабль. Дом обозначен подписью звезды и кликом. */}
             </div>
           );
         })}
@@ -677,76 +640,115 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
               transformOrigin: "center",
             }}
           >
-            <svg width="52" height="52" viewBox="-26 -26 52 52" className="drop-shadow-[0_0_8px_rgba(125,211,252,0.55)]" aria-label="Твой космолёт" role="img">
+            <svg width="52" height="52" viewBox="-26 -26 52 52" className="drop-shadow-[0_0_10px_rgba(125,211,252,0.5)]" aria-label="Твой космолёт" role="img">
               <defs>
-                <linearGradient id="hullGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#7f8ea3" />
-                  <stop offset="45%" stopColor="#eef5ff" />
-                  <stop offset="100%" stopColor="#93a6bd" />
+                <linearGradient id="hullGrad" x1="0.1" y1="0" x2="0.9" y2="1">
+                  <stop offset="0%" stopColor="#f2f7fd" />
+                  <stop offset="38%" stopColor="#c9d6e4" />
+                  <stop offset="72%" stopColor="#8a9bad" />
+                  <stop offset="100%" stopColor="#5d6d7e" />
+                </linearGradient>
+                <linearGradient id="hullTop" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
+                  <stop offset="55%" stopColor="#ffffff" stopOpacity="0.05" />
+                  <stop offset="100%" stopColor="#0b1520" stopOpacity="0.45" />
                 </linearGradient>
                 <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#c8d8ea" />
-                  <stop offset="100%" stopColor="#4d6076" />
+                  <stop offset="0%" stopColor="#d5e1ee" />
+                  <stop offset="55%" stopColor="#8fa2b6" />
+                  <stop offset="100%" stopColor="#46586b" />
                 </linearGradient>
-                <linearGradient id="cockpitGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#dffbff" />
-                  <stop offset="60%" stopColor="#38bdf8" />
-                  <stop offset="100%" stopColor="#1e3a8a" />
+                <linearGradient id="cockpitGrad" x1="0" y1="0" x2="0.4" y2="1">
+                  <stop offset="0%" stopColor="#eafcff" />
+                  <stop offset="38%" stopColor="#7dd3fc" />
+                  <stop offset="75%" stopColor="#2563eb" />
+                  <stop offset="100%" stopColor="#0f2a5c" />
                 </linearGradient>
-                <radialGradient id="engineGlow">
-                  <stop offset="0%" stopColor="#e0fbff" />
-                  <stop offset="45%" stopColor="#5eead4" />
+                <linearGradient id="nozzleGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#5a6b7d" />
+                  <stop offset="100%" stopColor="#1b2734" />
+                </linearGradient>
+                {/* пламя: горячее ядро и холодный край */}
+                <linearGradient id="flameCore" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#ffffff" />
+                  <stop offset="35%" stopColor="#c8f7ff" />
+                  <stop offset="70%" stopColor="#5eead4" />
+                  <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="flameOuter" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#bfefff" stopOpacity="0.9" />
+                  <stop offset="45%" stopColor="#7dd3fc" stopOpacity="0.6" />
+                  <stop offset="100%" stopColor="#4338ca" stopOpacity="0" />
+                </linearGradient>
+                <radialGradient id="nozzleGlow">
+                  <stop offset="0%" stopColor="#e0fbff" stopOpacity="0.95" />
+                  <stop offset="55%" stopColor="#5eead4" stopOpacity="0.45" />
                   <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
                 </radialGradient>
-                <linearGradient id="hullSheen" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
-                  <stop offset="40%" stopColor="#ffffff" stopOpacity="0.1" />
-                  <stop offset="100%" stopColor="#0b1520" stopOpacity="0.55" />
-                </linearGradient>
-                <linearGradient id="finGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#aebccd" />
-                  <stop offset="100%" stopColor="#3a4c60" />
+                <linearGradient id="tailFin" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#9fb2c6" />
+                  <stop offset="100%" stopColor="#3d4f62" />
                 </linearGradient>
               </defs>
 
-              {/* корпус: обтекаемый, с носом-иглой и скруглённой кормой */}
+              {/* сопло и свечение выхлопа — позади корпуса */}
+              <ellipse cx="0" cy="17.5" rx="8" ry="9" fill="url(#nozzleGlow)" opacity={0.35 + 0.5 * ship.thrust} />
+
+              {/* стабилизаторы-плавники */}
+              <path d="M-4.4,9.5 L-11.5,17 L-9.6,18.6 L-3.6,14 Z" fill="url(#wingGrad)" stroke="#33475c" strokeWidth="0.55" />
+              <path d="M4.4,9.5 L11.5,17 L9.6,18.6 L3.6,14 Z" fill="url(#wingGrad)" stroke="#33475c" strokeWidth="0.55" />
+
+              {/* основные крылья: стреловидные, с внутренней панелью */}
+              <path d="M-4.6,-1 L-19.5,12.5 L-17.2,15.5 L-5.4,7.6 Z" fill="url(#wingGrad)" stroke="#2f4155" strokeWidth="0.6" />
+              <path d="M4.6,-1 L19.5,12.5 L17.2,15.5 L5.4,7.6 Z" fill="url(#wingGrad)" stroke="#2f4155" strokeWidth="0.6" />
+              <path d="M-6.2,2.4 L-16.4,11.8 L-15,13 L-6.6,7.2 Z" fill="#ffffff" opacity="0.18" />
+              <path d="M6.2,2.4 L16.4,11.8 L15,13 L6.6,7.2 Z" fill="#ffffff" opacity="0.18" />
+
+              {/* корпус: заострённый нос, расширение в середине, сужение к соплу */}
               <path
-                d="M0,-23 C3.2,-19 5.4,-11 6.4,-3 C7.4,4 6.8,10 4.6,14 L-4.6,14 C-6.8,10 -7.4,4 -6.4,-3 C-5.4,-11 -3.2,-19 0,-23 Z"
+                d="M0,-24 C2.6,-20.5 4.6,-14 5.9,-7 C7.2,0 7.4,7 5.6,13 L-5.6,13 C-7.4,7 -7.2,0 -5.9,-7 C-4.6,-14 -2.6,-20.5 0,-24 Z"
                 fill="url(#hullGrad)"
-                stroke="#31465c"
+                stroke="#2f4155"
                 strokeWidth="0.8"
               />
-              {/* объём корпуса: блик по левой кромке и тень справа */}
+              {/* объём: блик сверху-слева, тень снизу-справа */}
               <path
-                d="M0,-23 C3.2,-19 5.4,-11 6.4,-3 C7.4,4 6.8,10 4.6,14 L-4.6,14 C-6.8,10 -7.4,4 -6.4,-3 C-5.4,-11 -3.2,-19 0,-23 Z"
-                fill="url(#hullSheen)"
-                opacity="0.55"
+                d="M0,-24 C2.6,-20.5 4.6,-14 5.9,-7 C7.2,0 7.4,7 5.6,13 L-5.6,13 C-7.4,7 -7.2,0 -5.9,-7 C-4.6,-14 -2.6,-20.5 0,-24 Z"
+                fill="url(#hullTop)"
+                opacity="0.7"
               />
-              {/* стреловидные крылья с подкосом */}
-              <path d="M-5.6,0 L-21,13.5 L-18.6,16 L-7.6,9.5 Z" fill="url(#finGrad)" stroke="#2b3c4f" strokeWidth="0.6" />
-              <path d="M5.6,0 L21,13.5 L18.6,16 L7.6,9.5 Z" fill="url(#finGrad)" stroke="#2b3c4f" strokeWidth="0.6" />
-              {/* киль и носовой обтекатель */}
-              <path d="M0,-4 L2.4,7 L0,10 L-2.4,7 Z" fill="#8c9db1" opacity="0.55" />
-              {/* кабина с контуром фонаря */}
-              <ellipse cx="0" cy="-9.5" rx="3" ry="4.8" fill="url(#cockpitGrad)" stroke="#0d2135" strokeWidth="0.6" />
-              <ellipse cx="-0.9" cy="-11" rx="0.9" ry="1.6" fill="#ffffff" opacity="0.7" />
-              {/* рёбра теплозащиты у сопла */}
-              <rect x="-4.8" y="11.5" width="9.6" height="2.4" rx="1.2" fill="#22303f" opacity="0.9" />
-              {/* сопла */}
-              <ellipse cx="-2.4" cy="15.4" rx="1.9" ry="2.4" fill="#16222f" />
-              <ellipse cx="2.4" cy="15.4" rx="1.9" ry="2.4" fill="#16222f" />
-              {/* пламя */}
-              <ellipse cx="0" cy="19" rx="4.6" ry="6.2" fill="url(#engineGlow)" opacity={0.5 + 0.5 * ship.thrust} />
-              <ellipse cx="0" cy="17.6" rx="2.2" ry="3.2" fill="#c8fbff" opacity={0.35 + 0.55 * ship.thrust} />
+              {/* осевая линия и панельные швы */}
+              <path d="M0,-21 L0,11" stroke="#7b8ea3" strokeWidth="0.4" opacity="0.5" />
+              <path d="M-4.2,2 Q0,3.4 4.2,2" stroke="#6d8095" strokeWidth="0.45" fill="none" opacity="0.55" />
+              <path d="M-5.2,8 Q0,9.6 5.2,8" stroke="#6d8095" strokeWidth="0.45" fill="none" opacity="0.55" />
+
+              {/* кабина: фонарь со стеклом и бликом */}
+              <ellipse cx="0" cy="-9.4" rx="3.5" ry="5.4" fill="url(#cockpitGrad)" stroke="#0d2135" strokeWidth="0.7" />
+              <path d="M-2.1,-12.6 Q-1.2,-9.4 -2.2,-6.4" stroke="#ffffff" strokeWidth="0.85" strokeLinecap="round" fill="none" opacity="0.85" />
+              <ellipse cx="1.1" cy="-11.6" rx="0.85" ry="1.3" fill="#ffffff" opacity="0.5" />
+
+              {/* хвостовое кольцо и сопло */}
+              <path d="M-5.6,12.6 L5.6,12.6 L4.4,16.2 L-4.4,16.2 Z" fill="#455a6e" stroke="#263747" strokeWidth="0.5" />
+              <path d="M-4,16.4 Q-2.6,18.6 0,18.6 Q2.6,18.6 4,16.4 Z" fill="url(#nozzleGrad)" stroke="#16222f" strokeWidth="0.5" />
+
+              {/* пламя: внешний конус с колыханием */}
+              <g style={{ transformOrigin: "0px 17px" }}>
+                <path
+                  d={`M-4.6,16.8 ${ship.thrust > 0.15 ? "Q-3.4,25 -4.4,32 Q-1.6,40 0,43 Q1.6,40 4.4,32 Q3.4,25 4.6,16.8" : "Q-3,22 -2.4,26 Q0,29 2.4,26 Q3,22 4.6,16.8"} Z`}
+                  fill="url(#flameOuter)"
+                  opacity={0.85 + 0.15 * ship.thrust}
+                  className="flame-flicker"
+                />
+                <path
+                  d={`M-3,16.8 ${ship.thrust > 0.15 ? "Q-2.2,24 -2.6,29 Q0,35 2.6,29 Q2.2,24 3,16.8" : "Q-1.8,21 -1.6,23.5 Q0,26 1.6,23.5 Q1.8,21 3,16.8"} Z`}
+                  fill="url(#flameCore)"
+                  className="flame-core"
+                />
+                <ellipse cx="0" cy="17.2" rx="3.4" ry="2" fill="#ffffff" opacity={0.8 + 0.2 * ship.thrust} />
+              </g>
             </svg>
-            <div
-              className="absolute left-1/2 top-[27px] w-[3px] -translate-x-1/2 rounded-full bg-gradient-to-b from-amber-200 to-transparent"
-              style={{ height: 14 + 18 * ship.thrust, opacity: 0.35 + 0.65 * ship.thrust, boxShadow: "0 0 8px rgba(125,211,252,0.8)" }}
-            />
-            <div
-              className="absolute left-1/2 top-[31px] w-[3px] -translate-x-1/2 rounded-full bg-gradient-to-b from-teal-200 to-transparent"
-              style={{ height: 10 + 14 * ship.thrust, opacity: 0.25 + 0.5 * ship.thrust }}
-            />
+            {/* Пламя целиком в SVG выше: отдельные div-полоски давали вид
+                «спички в сопле» и убраны. */}
           </div>
           <div
             className="absolute left-1/2 top-1/2 -z-10 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full"
