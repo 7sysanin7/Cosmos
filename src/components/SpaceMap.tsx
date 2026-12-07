@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useMemo } from "react";
 import { BRIGHT_STARS, CONSTELLATIONS, DEEP_SPACE_OBJECTS, Star } from "../data/spaceMap";
 import { ZODIAC, ZodiacSign } from "../data/zodiac";
 import Vanya from "./Vanya";
+import ConstellationArt from "./ConstellationArt";
 
 type ViewMode = "constellations" | "zodiac" | "deepSpace";
 
@@ -151,6 +152,12 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
               const isHovered = hoveredConstellation === constellation.name;
               return (
                 <div key={constellation.name}>
+                  {/* Рисунок созвездия: подсвечивается при наведении */}
+                  <ConstellationArt
+                    name={constellation.name}
+                    active={isHovered}
+                    box={constellationArtStyle(constellation)}
+                  />
                   <svg className="pointer-events-none absolute inset-0 h-full w-full">
                     <defs>
                       <filter id={`glow-${constellation.name}`} x="-50%" y="-50%" width="200%" height="200%">
@@ -554,6 +561,25 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
+}
+
+function constellationArtStyle(c: { stars: [number, number][] }) {
+  const xs = c.stars.map((s) => s[0]);
+  const ys = c.stars.map((s) => s[1]);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const padX = Math.max(3, (maxX - minX) * 0.35);
+  const padY = Math.max(3, (maxY - minY) * 0.45);
+  const left = Math.max(0, minX - padX);
+  const top = Math.max(0, minY - padY);
+  return {
+    left,
+    top,
+    width: Math.min(100 - left, maxX - minX + padX * 2),
+    height: Math.min(100 - top, maxY - minY + padY * 2),
+  };
 }
 
 function buildZodiacRing() {
