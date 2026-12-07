@@ -1,10 +1,10 @@
 import { useState, useRef, useCallback, useMemo } from "react";
-import { BRIGHT_STARS, CONSTELLATIONS, DEEP_SPACE_OBJECTS, Star } from "../data/spaceMap";
+import { BRIGHT_STARS, CONSTELLATIONS, Star } from "../data/spaceMap";
 import { ZODIAC, ZodiacSign } from "../data/zodiac";
 import Vanya from "./Vanya";
 import ConstellationArt from "./ConstellationArt";
 
-type ViewMode = "constellations" | "zodiac" | "deepSpace";
+type ViewMode = "constellations" | "zodiac";
 
 interface TooltipInfo {
   x: number;
@@ -15,7 +15,6 @@ interface TooltipInfo {
 const TABS: { id: ViewMode; label: string; icon: string }[] = [
   { id: "constellations", label: "Созвездия", icon: "✦" },
   { id: "zodiac", label: "Зодиак", icon: "♋" },
-  { id: "deepSpace", label: "Глубокий космос", icon: "🌌" },
 ];
 
 /** Палитра атласа: тёплая латунь и янтарь вместо холодного синего неона. */
@@ -351,44 +350,6 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
               );
             })}
 
-          {viewMode === "deepSpace" &&
-            DEEP_SPACE_OBJECTS.map((obj) => (
-              <div
-                key={obj.name}
-                className="group absolute cursor-pointer"
-                style={{ left: `${obj.x}%`, top: `${obj.y}%`, transform: "translate(-50%, -50%)" }}
-                onMouseEnter={(e) => {
-                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                  setTooltip({
-                    x: rect.left + rect.width / 2,
-                    y: rect.top,
-                    content: (
-                      <div className="max-w-48 text-center">
-                        <p className="text-lg">{obj.icon}</p>
-                        <p className="font-bold" style={{ color: PALETTE.text }}>
-                          {obj.name}
-                        </p>
-                        <p className="text-[11px]" style={{ color: PALETTE.muted }}>
-                          {obj.nameEn}
-                        </p>
-                        <p className="mt-1 text-[11px]" style={{ color: PALETTE.accent }}>
-                          {obj.info}
-                        </p>
-                      </div>
-                    ),
-                  });
-                }}
-                onMouseLeave={() => setTooltip(null)}
-              >
-                <div className="text-2xl transition-transform duration-200 group-hover:scale-125">{obj.icon}</div>
-                <p
-                  className="mt-1 whitespace-nowrap text-center text-[10px]"
-                  style={{ color: PALETTE.soft, textShadow: "0 0 3px #070b11" }}
-                >
-                  {obj.name}
-                </p>
-              </div>
-            ))}
         </div>
       </div>
 
