@@ -147,7 +147,7 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
               </div>
               <div>
                 <h2 className="text-xl font-bold text-white md:text-2xl">{info.name}</h2>
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-stone-400">
                   {info.nameEn} · {info.kind === "planet" ? "планета" : info.kind === "star" ? "звезда" : "туманность"}
                 </p>
               </div>
@@ -155,14 +155,14 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
             <button
               type="button"
               onClick={onClose}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-gray-300 transition hover:bg-white/15 hover:text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-stone-300 transition hover:bg-white/15 hover:text-white"
               aria-label="Закрыть"
             >
               ✕
             </button>
           </div>
 
-          <p className="mb-4 text-sm leading-relaxed text-gray-200">{info.description}</p>
+          <p className="mb-4 text-sm leading-relaxed text-stone-200">{info.description}</p>
 
           <div className="mb-3 flex gap-2">
             {TABS.map((t) => (
@@ -172,8 +172,8 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
                 onClick={() => setTab(t.id)}
                 className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
                   tab === t.id
-                    ? "bg-indigo-500/35 text-indigo-100 ring-1 ring-indigo-400/50"
-                    : "bg-white/5 text-gray-400 hover:bg-white/10"
+                    ? "bg-amber-500/35 text-amber-100 ring-1 ring-amber-400/50"
+                    : "bg-white/5 text-stone-400 hover:bg-white/10"
                 }`}
               >
                 {t.label}
@@ -190,7 +190,7 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
                   className="flex gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5"
                 >
                   <span className="shrink-0 text-lg leading-6">{f.icon}</span>
-                  <p className="text-[13px] leading-6 text-gray-200">{f.text}</p>
+                  <p className="text-[13px] leading-6 text-stone-200">{f.text}</p>
                 </li>
               ))}
             </ul>
@@ -200,8 +200,8 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {info.passport.map((row) => (
                 <div key={row.label} className="rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2">
-                  <p className="text-[10px] uppercase tracking-wide text-gray-500">{row.label}</p>
-                  <p className="text-[13px] text-gray-100">{row.value}</p>
+                  <p className="text-[10px] uppercase tracking-wide text-stone-500">{row.label}</p>
+                  <p className="text-[13px] text-stone-100">{row.value}</p>
                 </div>
               ))}
             </div>
@@ -210,21 +210,21 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
           {tab === "compare" && (
             <div className="space-y-3">
               {compare.length === 0 ? (
-                <p className="text-sm text-gray-400">
+                <p className="text-sm text-stone-400">
                   Для этой звезды или туманности масштабные сравнения с Землёй не подходят — но факты на вкладке «Факты» всё расскажут!
                 </p>
               ) : (
                 compare.map((row) => (
                   <div key={row.label} className="rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5">
-                    <p className="text-xs text-gray-300">{row.label}</p>
+                    <p className="text-xs text-stone-300">{row.label}</p>
                     <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-400" style={{ width: `${row.pct}%` }} />
+                      <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-400" style={{ width: `${row.pct}%` }} />
                     </div>
-                    <p className="mt-1 text-[11px] text-gray-500">{row.value}</p>
+                    <p className="mt-1 text-[11px] text-stone-500">{row.value}</p>
                   </div>
                 ))
               )}
-              <p className="text-[11px] leading-relaxed text-gray-500">
+              <p className="text-[11px] leading-relaxed text-stone-500">
                 Значения — «близко к реальности», но рассказ придуман для простоты: на самом деле планеты где-то тяжелее, где-то легче,
                 и их размеры в разы больше, чем помещается на рисунке.
               </p>
@@ -232,13 +232,13 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
           )}
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-            <span className="text-[11px] text-gray-500">
+            <span className="text-[11px] text-stone-500">
               Фактов: {total} · двойной тап по объекту открывает карточку
             </span>
             <button
               type="button"
               onClick={onNext}
-              className="rounded-full bg-indigo-500/30 px-4 py-1.5 text-xs font-medium text-indigo-100 ring-1 ring-indigo-400/40 transition hover:bg-indigo-500/45"
+              className="rounded-full bg-amber-500/30 px-4 py-1.5 text-xs font-medium text-amber-100 ring-1 ring-amber-400/40 transition hover:bg-amber-500/45"
             >
               Лететь к следующей планете →
             </button>

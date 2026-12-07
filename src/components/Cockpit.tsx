@@ -29,12 +29,12 @@ const NAV: { id: CockpitDest["kind"]; icon: string; title: string; hint: string;
 
 const COLOR_CLASSES: Record<string, { ring: string; glow: string; text: string }> = {
   amber: { ring: "border-amber-400/40 hover:border-amber-300/80", glow: "from-amber-400/20", text: "text-amber-200" },
-  cyan: { ring: "border-cyan-400/40 hover:border-cyan-300/80", glow: "from-cyan-400/20", text: "text-cyan-200" },
-  indigo: { ring: "border-indigo-400/40 hover:border-indigo-300/80", glow: "from-indigo-400/20", text: "text-indigo-200" },
-  rose: { ring: "border-rose-400/40 hover:border-rose-300/80", glow: "from-rose-400/20", text: "text-rose-200" },
-  yellow: { ring: "border-yellow-400/40 hover:border-yellow-300/80", glow: "from-yellow-400/20", text: "text-yellow-200" },
-  emerald: { ring: "border-emerald-400/40 hover:border-emerald-300/80", glow: "from-emerald-400/20", text: "text-emerald-200" },
-  sky: { ring: "border-sky-400/40 hover:border-sky-300/80", glow: "from-sky-400/20", text: "text-sky-200" },
+  cyan: { ring: "border-amber-400/40 hover:border-amber-300/80", glow: "from-amber-400/20", text: "text-amber-200" },
+  indigo: { ring: "border-amber-400/40 hover:border-amber-300/80", glow: "from-amber-400/20", text: "text-amber-200" },
+  rose: { ring: "border-red-400/40 hover:border-red-300/80", glow: "from-red-400/20", text: "text-red-200" },
+  yellow: { ring: "border-amber-400/40 hover:border-amber-300/80", glow: "from-amber-400/20", text: "text-amber-200" },
+  emerald: { ring: "border-green-400/40 hover:border-green-300/80", glow: "from-green-400/20", text: "text-green-200" },
+  sky: { ring: "border-stone-400/40 hover:border-stone-300/80", glow: "from-stone-400/20", text: "text-stone-200" },
 };
 
 export default function Cockpit({ onGo }: CockpitProps) {
@@ -96,14 +96,25 @@ export default function Cockpit({ onGo }: CockpitProps) {
   const date = now.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-[#05060f] text-white">
-      {/* звездное окно */}
+    <div className="relative h-screen w-full overflow-hidden bg-[#0a0f16] text-[#f2ede3]">
+      {/* ночное небо атласа */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_38%,#141a36_0%,#070812_52%,#03030a_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_32%,#16202b_0%,#0c131a_48%,#070b11_100%)]" />
+        {/* координатная сетка, как на звёздных картах */}
+        <div
+          className="absolute inset-0 opacity-[0.16]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(200,155,108,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(200,155,108,0.35) 1px, transparent 1px)",
+            backgroundSize: "72px 72px",
+            maskImage: "radial-gradient(ellipse at 50% 40%, black 20%, transparent 78%)",
+            WebkitMaskImage: "radial-gradient(ellipse at 50% 40%, black 20%, transparent 78%)",
+          }}
+        />
         {stars.map((s, i) => (
           <span
             key={i}
-            className="absolute rounded-full bg-white"
+            className="absolute rounded-full bg-[#f2ede3]"
             style={{
               left: `${s.x}%`,
               top: `${s.y}%`,
@@ -115,17 +126,19 @@ export default function Cockpit({ onGo }: CockpitProps) {
             }}
           />
         ))}
-        <div className="absolute left-1/2 top-[26%] h-40 w-40 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,196,90,0.35),transparent_70%)] blur-xl" />
+        <div className="absolute left-1/2 top-[24%] h-44 w-44 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(232,163,61,0.28),transparent_70%)] blur-xl" />
       </div>
 
       {/* заголовок */}
       <div className="relative z-10 pt-5 text-center md:pt-7">
-        <p className="text-[10px] uppercase tracking-[0.35em] text-cyan-300/70">борт · кабина</p>
-        <h1 className="mt-1 text-xl font-bold tracking-wide md:text-3xl">Интерактивный учебник по космосу</h1>
-        <p className="mt-1 text-[11px] text-gray-400 md:text-sm">Выбери прибор на панели — и отправляйся в путь</p>
+        <p className="atlas-eyebrow">звёздный атлас · для юных наблюдателей</p>
+        <h1 className="mt-1 text-2xl font-bold tracking-wide md:text-4xl">Космоскоп</h1>
+        <p className="mx-auto mt-1 max-w-md text-[11px] leading-relaxed text-[#b8afa2] md:text-sm">
+          Выбери пластину атласа — и отправляйся в путь
+        </p>
       </div>
 
-      {/* приборы */}
+      {/* пластины атласа */}
       <div className="relative z-10 mx-auto mt-4 grid max-w-4xl grid-cols-2 gap-2.5 px-3 pb-3 md:mt-6 md:grid-cols-3 md:gap-4 md:px-6">
         {NAV.map((item) => {
           const c = COLOR_CLASSES[item.color];
@@ -134,71 +147,81 @@ export default function Cockpit({ onGo }: CockpitProps) {
               key={item.id}
               type="button"
               onClick={() => onGo({ kind: item.id } as CockpitDest)}
-              className={`group relative overflow-hidden rounded-2xl border bg-[#0b0e1e]/85 p-3 text-left backdrop-blur transition-all hover:-translate-y-0.5 hover:bg-[#111530]/90 md:p-4 ${c.ring}`}
+              className={`atlas-panel group relative overflow-hidden p-3 pt-4 text-left transition-colors duration-150 hover:bg-[#1a2530] md:p-4 md:pt-5 ${c.ring}`}
             >
-              <span className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${c.glow} to-transparent opacity-0 transition-opacity group-hover:opacity-100`} />
+              <span className="absolute right-2 top-2 text-[9px] tracking-[0.2em] text-[#8a8378]">
+                {String(NAV.indexOf(item) + 1).padStart(2, "0")}
+              </span>
               <span className="relative flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-lg md:h-11 md:w-11 md:text-xl">
+                <span className={`atlas-tab md:h-8 md:w-8`} aria-hidden="true">
                   {item.icon}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[12px] font-semibold leading-tight text-white md:text-sm">{item.title}</span>
+                  <span className="atlas-heading block text-[13px] font-bold leading-tight text-[#f2ede3] md:text-[15px]">
+                    {item.title}
+                  </span>
                   <span className={`mt-0.5 block text-[10px] leading-snug ${c.text} md:text-[11px]`}>{item.hint}</span>
                 </span>
               </span>
-              <span className="relative mt-2 flex items-center gap-1 text-[10px] text-gray-500">
-                <span className="h-1 w-1 rounded-full bg-emerald-400" /> готов к запуску
+              <hr className="atlas-rule mt-2.5" />
+              <span className="relative mt-1.5 flex items-center gap-1.5 text-[10px] text-[#8a8378]">
+                <span className="h-1 w-1 rounded-full bg-[#7fb069]" /> открыть пластину
               </span>
             </button>
           );
         })}
       </div>
 
-      {/* приборная панель снизу */}
+      {/* нижняя линейка атласа */}
       <div className="relative z-10 mx-auto mt-1 max-w-4xl px-3 pb-4 md:px-6">
-        <div className="rounded-2xl border border-white/10 bg-[#080b18]/90 p-3 backdrop-blur md:p-4">
+        <div className="atlas-panel p-3 md:p-4">
           <div className="grid gap-3 md:grid-cols-[1.1fr_1fr_1fr]">
-            <div className="rounded-xl border border-white/5 bg-black/30 px-3 py-2">
-              <p className="text-[9px] uppercase tracking-wider text-gray-500">Бортовые часы</p>
-              <p className="font-mono text-lg font-bold tracking-wider text-cyan-200">{clock}</p>
-              <p className="text-[10px] text-gray-400">{date}</p>
+            <div className="rounded border border-[#c89b6c]/20 bg-[#0e151d] px-3 py-2">
+              <p className="text-[9px] uppercase tracking-[0.2em] text-[#8a8378]">Бортовое время</p>
+              <p className="font-mono text-lg font-bold tracking-wider text-[#e8a33d]">{clock}</p>
+              <p className="text-[10px] text-[#b8afa2]">{date}</p>
             </div>
-            <div className="rounded-xl border border-white/5 bg-black/30 px-3 py-2">
-              <p className="text-[9px] uppercase tracking-wider text-gray-500">Топливо</p>
-              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
-                <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all" style={{ width: `${fuel}%` }} />
+            <div className="rounded border border-[#c89b6c]/20 bg-[#0e151d] px-3 py-2">
+              <p className="text-[9px] uppercase tracking-[0.2em] text-[#8a8378]">Запас хода</p>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-[#1a2530]">
+                <div
+                  className="h-full rounded-sm bg-gradient-to-r from-[#c89b6c] to-[#e8a33d] transition-all"
+                  style={{ width: `${fuel}%` }}
+                />
               </div>
-              <p className="mt-1 text-[10px] text-emerald-300">{fuel.toFixed(0)}% · всё в норме</p>
+              <p className="mt-1 text-[10px] text-[#7fb069]">{fuel.toFixed(0)}% · всё в норме</p>
             </div>
             <button
               type="button"
               onClick={() => onGo({ kind: "quest" })}
-              className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-left transition hover:bg-emerald-500/25"
+              className="rounded border border-[#e8a33d]/40 bg-[#e8a33d]/10 px-3 py-2 text-left transition hover:bg-[#e8a33d]/20"
             >
-              <p className="text-[9px] uppercase tracking-wider text-emerald-300/80">Квест дня</p>
-              <p className="text-[11px] font-medium text-white">Станция «{nextEvent.title}»</p>
-              <p className="text-[10px] text-emerald-200/80">Лететь →</p>
+              <p className="text-[9px] uppercase tracking-[0.2em] text-[#e8a33d]/90">Станция дня</p>
+              <p className="text-[11px] font-medium text-[#f2ede3]">«{nextEvent.title}»</p>
+              <p className="text-[10px] text-[#e8a33d]">Лететь →</p>
             </button>
           </div>
 
-          <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-1">
+          <hr className="atlas-rule my-2.5" />
+
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() => onGo({ kind: "sun" })}
-              className="flex shrink-0 items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] text-amber-100 transition hover:bg-amber-400/20"
+              className="atlas-button shrink-0 border-[#e8a33d]/40 text-[#e8a33d]"
             >
-              ☀️ Про Солнце
+              ☀️ Солнце
             </button>
             {PLANETS.map((p) => (
               <button
                 key={p.name}
                 type="button"
                 onClick={() => onGo({ kind: "planet", planet: p })}
-                className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-gray-300 transition hover:bg-white/10"
+                className="atlas-button shrink-0"
                 title={p.nameRu}
               >
                 <span
-                  className="h-2.5 w-2.5 rounded-full"
+                  className="h-2.5 w-2.5 rounded-full ring-1 ring-[#c89b6c]/40"
                   style={{ background: `radial-gradient(circle at 35% 30%, ${p.gradient[0]}, ${p.gradient[1]})` }}
                 />
                 {p.nameRu}
@@ -207,7 +230,7 @@ export default function Cockpit({ onGo }: CockpitProps) {
           </div>
         </div>
 
-        <p className="mt-2 text-center text-[10px] leading-relaxed text-gray-400">
+        <p className="mt-2 text-center text-[10px] leading-relaxed text-[#8a8378]">
           {SUN_DATA.name} · данные по планетам основаны на открытых источниках; масштабы на схемах условные.
         </p>
       </div>

@@ -215,7 +215,7 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                 style={{ left: `${cx}%`, top: `${cy + 6}%`, transform: "translate(-50%, 0)" }}
                 aria-label={`Созвездие ${sign.nameRu}`}
               >
-                <span className="rounded-full bg-black/40 px-2 py-0.5 text-[11px] text-indigo-100 backdrop-blur">
+                <span className="rounded-full bg-black/40 px-2 py-0.5 text-[11px] text-amber-100 backdrop-blur">
                   {sign.symbol} {sign.nameRu}
                 </span>
               </button>
@@ -243,7 +243,7 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                       content: (
                         <div className="text-center">
                           <p className="font-bold text-white">{star.nameRu}</p>
-                          <p className="text-xs text-gray-400">{star.name}</p>
+                          <p className="text-xs text-stone-400">{star.name}</p>
                           {star.hasExoplanet && <p className="text-xs text-green-400 mt-1">🪐 Есть экзопланеты!</p>}
                         </div>
                       ),
@@ -264,7 +264,7 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                     <div className="absolute -top-1 -right-1 w-2 h-2 bg-green-400 rounded-full animate-pulse" />
                   )}
                   {(isSelected || star.magnitude < 1) && (
-                    <p className="absolute top-full left-1/2 -translate-x-1/2 mt-1 text-[10px] text-gray-300 whitespace-nowrap">
+                    <p className="absolute top-full left-1/2 -translate-x-1/2 mt-1 text-[10px] text-stone-300 whitespace-nowrap">
                       {star.nameRu}
                     </p>
                   )}
@@ -287,7 +287,7 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                       <div className="text-center max-w-48">
                         <p className="text-lg">{obj.icon}</p>
                         <p className="font-bold text-white">{obj.name}</p>
-                        <p className="text-xs text-gray-400">{obj.nameEn}</p>
+                        <p className="text-xs text-stone-400">{obj.nameEn}</p>
                         <p className="text-xs text-blue-300 mt-1">{obj.info}</p>
                       </div>
                     ),
@@ -296,7 +296,7 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                 onMouseLeave={() => setTooltip(null)}
               >
                 <div className="text-2xl animate-pulse">{obj.icon}</div>
-                <p className="text-[10px] text-gray-300 text-center whitespace-nowrap mt-1">{obj.name}</p>
+                <p className="text-[10px] text-stone-300 text-center whitespace-nowrap mt-1">{obj.name}</p>
               </div>
             ))}
         </div>
@@ -317,7 +317,7 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
 
       <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 text-center">
         <h2 className="text-2xl font-bold text-white">🔭 Карта космоса</h2>
-        <p className="text-xs text-gray-400 mt-1">Прокрутка для масштаба • Перетаскивание для навигации</p>
+        <p className="text-xs text-stone-400 mt-1">Прокрутка для масштаба • Перетаскивание для навигации</p>
       </div>
 
       <div className="absolute top-20 left-1/2 -translate-x-1/2 z-30 flex flex-wrap justify-center gap-2 max-w-[94vw]">
@@ -331,8 +331,8 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
             }}
             className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
               viewMode === tab.id
-                ? "bg-indigo-600/40 text-indigo-200 border border-indigo-400/50"
-                : "bg-white/5 text-gray-400 border border-white/10 hover:bg-white/10"
+                ? "bg-amber-600/40 text-amber-200 border border-amber-400/50"
+                : "bg-white/5 text-stone-400 border border-white/10 hover:bg-white/10"
             }`}
           >
             {tab.icon} {tab.label}
@@ -373,14 +373,14 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
               />
               <h3 className="text-lg font-bold text-white">{selectedStar.nameRu}</h3>
             </div>
-            <button onClick={() => setSelectedStar(null)} className="text-gray-400 hover:text-white" aria-label="Закрыть">
+            <button onClick={() => setSelectedStar(null)} className="text-stone-400 hover:text-white" aria-label="Закрыть">
               ✕
             </button>
           </div>
-          <p className="text-xs text-gray-500 mb-2">
+          <p className="text-xs text-stone-500 mb-2">
             {selectedStar.name} {selectedStar.constellation && `• ${selectedStar.constellation}`}
           </p>
-          <p className="text-sm text-gray-300">{selectedStar.info}</p>
+          <p className="text-sm text-stone-300">{selectedStar.info}</p>
           {selectedStar.hasExoplanet && selectedStar.exoplanetInfo && (
             <div className="mt-3 p-2 bg-green-900/20 border border-green-700/30 rounded-lg">
               <p className="text-xs text-green-400 font-medium">🪐 Экзопланеты:</p>
@@ -397,18 +397,18 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
               <span className="text-2xl">{selectedZodiac.symbol}</span>
               <div>
                 <h3 className="text-lg font-bold text-white">{selectedZodiac.nameRu}</h3>
-                <p className="text-[10px] text-gray-500">
+                <p className="text-[10px] text-stone-500">
                   {selectedZodiac.dates} · {selectedZodiac.brightStar}
                 </p>
               </div>
             </div>
-            <button onClick={() => setSelectedZodiac(null)} className="text-gray-400 hover:text-white" aria-label="Закрыть">
+            <button onClick={() => setSelectedZodiac(null)} className="text-stone-400 hover:text-white" aria-label="Закрыть">
               ✕
             </button>
           </div>
-          <p className="text-[12px] leading-5 text-gray-300">{selectedZodiac.myth}</p>
+          <p className="text-[12px] leading-5 text-stone-300">{selectedZodiac.myth}</p>
           <p className="mt-2 text-[11px] leading-5 text-amber-200">💡 {selectedZodiac.fact}</p>
-          <p className="mt-2 text-[10px] text-gray-500">
+          <p className="mt-2 text-[10px] text-stone-500">
             Созвездия зодиака — это 12 участков неба, через которые проходит Солнце за год. Гороскоп — древняя традиция, а не наука:
             астрономия изучает звёзды измерениями.
           </p>
@@ -427,8 +427,8 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
                   <span className="text-2xl">{c.icon}</span>
                   <h3 className="text-lg font-bold text-white">{c.nameRu}</h3>
                 </div>
-                <p className="text-sm text-gray-300">{c.description}</p>
-                <p className="text-xs text-yellow-300 mt-2">💡 {c.funFact}</p>
+                <p className="text-sm text-stone-300">{c.description}</p>
+                <p className="text-xs text-amber-300 mt-2">💡 {c.funFact}</p>
               </>
             );
           })()}

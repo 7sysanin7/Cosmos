@@ -370,17 +370,17 @@ export default function SolarSystemCanvas({
       const hits: Hit[] = [];
 
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "#070714";
+      ctx.fillStyle = "#0a0f16";
       ctx.fillRect(0, 0, width, height);
 
       const nebula1 = ctx.createRadialGradient(width * 0.2, height * 0.3, 0, width * 0.2, height * 0.3, width * 0.45);
-      nebula1.addColorStop(0, "rgba(34, 12, 70, 0.4)");
+      nebula1.addColorStop(0, "rgba(22, 32, 43, 0.55)");
       nebula1.addColorStop(1, "transparent");
       ctx.fillStyle = nebula1;
       ctx.fillRect(0, 0, width, height);
 
       const nebula2 = ctx.createRadialGradient(width * 0.82, height * 0.72, 0, width * 0.82, height * 0.72, width * 0.34);
-      nebula2.addColorStop(0, "rgba(12, 26, 70, 0.32)");
+      nebula2.addColorStop(0, "rgba(200, 155, 108, 0.07)");
       nebula2.addColorStop(1, "transparent");
       ctx.fillStyle = nebula2;
       ctx.fillRect(0, 0, width, height);
@@ -416,8 +416,8 @@ export default function SolarSystemCanvas({
           }
         }
         const isHighlighted = selectedPlanet === planet || hoveredPlanet === planet;
-        ctx.strokeStyle = isHighlighted ? `${planet.color}88` : "rgba(255, 255, 255, 0.10)";
-        ctx.lineWidth = isHighlighted ? 1.8 : 0.8;
+        ctx.strokeStyle = isHighlighted ? "rgba(232, 163, 61, 0.55)" : "rgba(200, 155, 108, 0.16)";
+        ctx.lineWidth = isHighlighted ? 1.4 : 0.8;
         ctx.stroke();
       });
 
@@ -763,9 +763,9 @@ export default function SolarSystemCanvas({
       {cameraMode === "firstperson" && (
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute inset-0 shadow-[inset_0_0_160px_rgba(0,0,0,0.85)]" />
-          <div className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300/40" />
-          <div className="absolute left-1/2 top-1/2 h-px w-10 -translate-x-1/2 -translate-y-1/2 bg-cyan-300/40" />
-          <div className="absolute left-1/2 top-1/2 h-10 w-px -translate-x-1/2 -translate-y-1/2 bg-cyan-300/40" />
+          <div className="absolute left-1/2 top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-300/40" />
+          <div className="absolute left-1/2 top-1/2 h-px w-10 -translate-x-1/2 -translate-y-1/2 bg-amber-300/40" />
+          <div className="absolute left-1/2 top-1/2 h-10 w-px -translate-x-1/2 -translate-y-1/2 bg-amber-300/40" />
         </div>
       )}
 
@@ -781,8 +781,8 @@ export default function SolarSystemCanvas({
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: tooltip.color }} />
             <p className="text-[13px] font-semibold text-white">{tooltip.title}</p>
           </div>
-          <p className="mt-0.5 text-[10px] text-gray-400">{tooltip.subtitle}</p>
-          <p className="mt-1.5 text-[11px] leading-4 text-gray-300">💡 {tooltip.fact}</p>
+          <p className="mt-0.5 text-[10px] text-stone-400">{tooltip.subtitle}</p>
+          <p className="mt-1.5 text-[11px] leading-4 text-stone-300">💡 {tooltip.fact}</p>
         </div>
       )}
 
@@ -791,7 +791,7 @@ export default function SolarSystemCanvas({
       )}
 
       <div className="absolute bottom-24 left-4 z-20 flex flex-col gap-1 rounded-xl border border-white/10 bg-black/55 p-1.5 backdrop-blur">
-        <p className="px-2 pt-1 text-[9px] uppercase tracking-wide text-gray-500">Вид</p>
+        <p className="px-2 pt-1 text-[9px] uppercase tracking-wide text-stone-500">Вид</p>
         {(
           [
             { id: "top", label: "Сверху", icon: "⬒" },
@@ -805,7 +805,7 @@ export default function SolarSystemCanvas({
             type="button"
             onClick={() => setCameraMode(m.id)}
             className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] transition ${
-              cameraMode === m.id ? "bg-cyan-500/25 text-cyan-100" : "text-gray-400 hover:bg-white/10"
+              cameraMode === m.id ? "bg-amber-500/25 text-amber-100" : "text-stone-400 hover:bg-white/10"
             }`}
           >
             <span>{m.icon}</span>
@@ -873,16 +873,16 @@ function CometCard({ cometId, onClose }: { cometId: string; onClose: () => void 
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-sm font-bold text-white">☄️ {comet.name}</p>
-          <p className="text-[10px] text-gray-500">{comet.nameEn}</p>
+          <p className="text-[10px] text-stone-500">{comet.nameEn}</p>
         </div>
-        <button type="button" onClick={onClose} className="text-gray-400 hover:text-white" aria-label="Закрыть">
+        <button type="button" onClick={onClose} className="text-stone-400 hover:text-white" aria-label="Закрыть">
           ✕
         </button>
       </div>
-      <p className="mt-1.5 text-[11px] leading-5 text-gray-300">{comet.description}</p>
+      <p className="mt-1.5 text-[11px] leading-5 text-stone-300">{comet.description}</p>
       <ul className="mt-2 space-y-1">
         {comet.facts.slice(0, 3).map((f, i) => (
-          <li key={i} className="flex gap-2 text-[10px] leading-4 text-gray-400">
+          <li key={i} className="flex gap-2 text-[10px] leading-4 text-stone-400">
             <span>{f.icon}</span>
             <span>{f.text}</span>
           </li>

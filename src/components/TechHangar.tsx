@@ -16,17 +16,17 @@ export default function TechHangar({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="relative h-screen w-full overflow-y-auto bg-[#05060f] text-white">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,#141a36_0%,#070812_52%,#03030a_100%)]" />
+    <div className="relative h-screen w-full overflow-y-auto bg-[#0a0f16] text-white">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,#16202b_0%,#0c131a_52%,#070b11_100%)]" />
 
       {showSuit && <SuitViewer onClose={() => setShowSuit(false)} />}
 
       <div className="relative z-10 mx-auto max-w-6xl px-3 pb-6 pt-4 md:px-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.3em] text-cyan-300/70">ангар</p>
+            <p className="text-[10px] uppercase tracking-[0.3em] text-amber-300/70">ангар</p>
             <h1 className="mt-1 text-lg font-bold md:text-2xl">🚀 Техника космоса</h1>
-            <p className="mt-1 text-[11px] text-gray-400 md:text-xs">
+            <p className="mt-1 text-[11px] text-stone-400 md:text-xs">
               Выбери корабль, станцию или ракету — и зайди внутрь
             </p>
           </div>
@@ -34,14 +34,14 @@ export default function TechHangar({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={() => setShowSuit(true)}
-              className="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-3 py-1.5 text-[11px] text-cyan-100 transition hover:bg-cyan-500/25"
+              className="rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-[11px] text-amber-100 transition hover:bg-amber-500/25"
             >
               🧑‍🚀 Скафандр в деталях
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-gray-300 transition hover:bg-white/10"
+              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-stone-300 transition hover:bg-white/10"
             >
               🚪 Кабина
             </button>
@@ -59,13 +59,13 @@ export default function TechHangar({ onClose }: { onClose: () => void }) {
                 aria-pressed={active}
                 className={`rounded-2xl border p-3 text-left transition ${
                   active
-                    ? "border-cyan-400/60 bg-cyan-500/10 shadow-[0_0_24px_rgba(34,211,238,0.15)]"
+                    ? "border-amber-400/60 bg-amber-500/10 shadow-[0_0_24px_rgba(34,211,238,0.15)]"
                     : "border-white/10 bg-white/[0.03] hover:bg-white/[0.07]"
                 }`}
               >
                 <span className="text-2xl">{v.icon}</span>
                 <p className="mt-1 text-[13px] font-semibold leading-tight text-white">{v.name}</p>
-                <p className="text-[10px] text-gray-500">{v.subtitle}</p>
+                <p className="text-[10px] text-stone-500">{v.subtitle}</p>
                 <p className="mt-1 text-[10px]" style={{ color: v.color }}>
                   👥 {v.crew}
                 </p>
@@ -77,12 +77,12 @@ export default function TechHangar({ onClose }: { onClose: () => void }) {
         <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
           <VehicleScene vehicle={selected} />
 
-          <div className="rounded-2xl border border-white/10 bg-[#080b18]/90 p-3 backdrop-blur md:p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#0e151d]/90 p-3 backdrop-blur md:p-4">
             <h2 className="text-base font-bold text-white md:text-lg">
               {selected.icon} {selected.name}
             </h2>
-            <p className="text-[10px] text-gray-500">{selected.nameEn}</p>
-            <p className="mt-2 text-[12px] leading-5 text-gray-300">{selected.description}</p>
+            <p className="text-[10px] text-stone-500">{selected.nameEn}</p>
+            <p className="mt-2 text-[12px] leading-5 text-stone-300">{selected.description}</p>
 
             <div className="mt-2 grid grid-cols-2 gap-1.5 text-[10px]">
               <Info label="Экипаж" value={selected.crew} />
@@ -91,14 +91,14 @@ export default function TechHangar({ onClose }: { onClose: () => void }) {
               <Info label="Скорость" value={selected.speed} />
             </div>
 
-            <p className="mt-3 text-[10px] uppercase tracking-wide text-gray-500">Факты</p>
+            <p className="mt-3 text-[10px] uppercase tracking-wide text-stone-500">Факты</p>
             <ul className="mt-1 space-y-1.5">
               {selected.facts.map((f) => (
                 <li key={f.title} className="rounded-lg border border-white/5 bg-white/[0.03] px-2.5 py-1.5">
                   <p className="text-[11px] font-medium text-white">
                     {f.icon} {f.title}
                   </p>
-                  <p className="text-[10px] leading-4 text-gray-400">{f.text}</p>
+                  <p className="text-[10px] leading-4 text-stone-400">{f.text}</p>
                 </li>
               ))}
             </ul>
@@ -107,12 +107,12 @@ export default function TechHangar({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={() => setInDeck(deckFor(selected))}
-                className="mt-3 w-full rounded-xl bg-cyan-500/25 px-3 py-2.5 text-[12px] font-semibold text-cyan-50 ring-1 ring-cyan-400/50 transition hover:bg-cyan-500/40"
+                className="mt-3 w-full rounded-xl bg-amber-500/25 px-3 py-2.5 text-[12px] font-semibold text-amber-50 ring-1 ring-amber-400/50 transition hover:bg-amber-500/40"
               >
                 🚪 Войти внутрь · {selected.name}
               </button>
             ) : (
-              <div className="mt-3 rounded-xl bg-white/5 px-3 py-2.5 text-[11px] leading-4 text-gray-500">
+              <div className="mt-3 rounded-xl bg-white/5 px-3 py-2.5 text-[11px] leading-4 text-stone-500">
                 🎙️ Аппарат беспилотный: внутри нет отсеков для экипажа. Изучи его факты и схему выше.
               </div>
             )}
@@ -126,8 +126,8 @@ export default function TechHangar({ onClose }: { onClose: () => void }) {
 function Info({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-white/5 bg-white/[0.03] px-2 py-1.5">
-      <p className="text-[9px] uppercase tracking-wide text-gray-500">{label}</p>
-      <p className="text-[10px] leading-4 text-gray-200">{value}</p>
+      <p className="text-[9px] uppercase tracking-wide text-stone-500">{label}</p>
+      <p className="text-[10px] leading-4 text-stone-200">{value}</p>
     </div>
   );
 }

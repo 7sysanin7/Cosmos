@@ -59,8 +59,8 @@ export default function TimeSlider({ value, onChange, onReset, enabled, today, d
       aria-disabled={!enabled}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-wider text-gray-400">Перемотка времени</span>
-        <span className="font-mono text-[12px] font-bold text-indigo-200" data-testid="time-slider-date">
+        <span className="text-[11px] uppercase tracking-wider text-stone-400">Перемотка времени</span>
+        <span className="font-mono text-[12px] font-bold text-amber-200" data-testid="time-slider-date">
           {valueText}
         </span>
       </div>
@@ -73,17 +73,17 @@ export default function TimeSlider({ value, onChange, onReset, enabled, today, d
         value={dayOffset}
         disabled={!enabled}
         onChange={(e) => onChange(addDays(today, clamp(Number(e.target.value))))}
-        className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-indigo-400 disabled:cursor-not-allowed"
+        className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-amber-400 disabled:cursor-not-allowed"
         aria-label="Перемотка даты в Солнечной системе"
         aria-valuetext={valueText}
         data-testid="time-slider"
       />
 
-      <div className="mt-1.5 flex items-center justify-between gap-1 text-[9px] text-gray-500">
+      <div className="mt-1.5 flex items-center justify-between gap-1 text-[9px] text-stone-500">
         {marks.map((m) => (
           <span
             key={m.days}
-            className={m.days === 0 ? "font-semibold text-indigo-300" : m.days % 180 === 0 ? "" : "hidden sm:inline"}
+            className={m.days === 0 ? "font-semibold text-amber-300" : m.days % 180 === 0 ? "" : "hidden sm:inline"}
           >
             {m.label}
           </span>
@@ -91,7 +91,7 @@ export default function TimeSlider({ value, onChange, onReset, enabled, today, d
       </div>
 
       <div className="mt-2 flex items-center justify-between gap-2">
-        <p className="text-[10px] leading-4 text-gray-400">
+        <p className="text-[10px] leading-4 text-stone-400">
           {enabled ? (
             <>
               {isToday ? "Сейчас" : dayOffset > 0 ? `через ${dayOffset} дн.` : `${-dayOffset} дн. назад`}
@@ -105,7 +105,7 @@ export default function TimeSlider({ value, onChange, onReset, enabled, today, d
           type="button"
           onClick={onReset}
           disabled={!enabled || isToday}
-          className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] text-gray-200 transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] text-stone-200 transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Сегодня
         </button>

@@ -17,16 +17,16 @@ export default function SuitViewer({ onClose }: { onClose: () => void }) {
         <div className="max-h-[92vh] overflow-y-auto p-3 md:p-5">
           <div className="mb-2 flex items-start justify-between gap-2">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.3em] text-cyan-300/70">выход в космос</p>
+              <p className="text-[10px] uppercase tracking-[0.3em] text-amber-300/70">выход в космос</p>
               <h2 className="mt-0.5 text-base font-bold text-white md:text-xl">🧑‍🚀 Как устроен скафандр</h2>
-              <p className="text-[11px] text-gray-400">
+              <p className="text-[11px] text-stone-400">
                 Нажми на любую деталь на рисунке — узнаешь, зачем она нужна
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-gray-300 transition hover:bg-white/15 hover:text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-stone-300 transition hover:bg-white/15 hover:text-white"
               aria-label="Закрыть"
             >
               ✕
@@ -297,16 +297,16 @@ export default function SuitViewer({ onClose }: { onClose: () => void }) {
             </div>
 
             {/* карточка детали */}
-            <div className="rounded-2xl border border-white/10 bg-[#080b18]/90 p-3 md:p-4">
-              <p className="text-[10px] uppercase tracking-wide text-cyan-300/70">деталь скафандра</p>
+            <div className="rounded-2xl border border-white/10 bg-[#0e151d]/90 p-3 md:p-4">
+              <p className="text-[10px] uppercase tracking-wide text-amber-300/70">деталь скафандра</p>
               <h3 className="mt-0.5 text-lg font-bold text-white">{selected.name}</h3>
-              <p className="text-[10px] text-gray-500">{selected.short}</p>
-              <p className="mt-2 text-[12px] leading-5 text-gray-300">{selected.desc}</p>
+              <p className="text-[10px] text-stone-500">{selected.short}</p>
+              <p className="mt-2 text-[12px] leading-5 text-stone-300">{selected.desc}</p>
               <p className="mt-2 rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-[11px] leading-5 text-amber-100">
                 💡 {selected.fact}
               </p>
 
-              <p className="mt-3 text-[10px] uppercase tracking-wide text-gray-500">Все детали</p>
+              <p className="mt-3 text-[10px] uppercase tracking-wide text-stone-500">Все детали</p>
               <div className="mt-1 grid grid-cols-2 gap-1">
                 {SUIT_PARTS.map((p) => (
                   <button
@@ -316,8 +316,8 @@ export default function SuitViewer({ onClose }: { onClose: () => void }) {
                     aria-pressed={p.id === selected.id}
                     className={`rounded-lg border px-2 py-1.5 text-left text-[11px] transition ${
                       p.id === selected.id
-                        ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-50"
-                        : "border-white/10 bg-white/5 text-gray-300 hover:bg-white/10"
+                        ? "border-amber-400/60 bg-amber-500/15 text-amber-50"
+                        : "border-white/10 bg-white/5 text-stone-300 hover:bg-white/10"
                     }`}
                   >
                     {p.name}
@@ -328,7 +328,7 @@ export default function SuitViewer({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={() => setShowSteps((v) => !v)}
-                className="mt-3 w-full rounded-lg bg-white/5 px-3 py-2 text-[11px] text-indigo-200 transition hover:bg-white/10"
+                className="mt-3 w-full rounded-lg bg-white/5 px-3 py-2 text-[11px] text-amber-200 transition hover:bg-white/10"
                 aria-expanded={showSteps}
               >
                 Как надевают скафандр?
@@ -336,8 +336,8 @@ export default function SuitViewer({ onClose }: { onClose: () => void }) {
               {showSteps && (
                 <ol className="mt-2 space-y-1">
                   {SUIT_STEPS.map((s, i) => (
-                    <li key={s} className="flex gap-2 text-[11px] leading-4 text-gray-300">
-                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-cyan-500/25 text-[9px] text-cyan-100">
+                    <li key={s} className="flex gap-2 text-[11px] leading-4 text-stone-300">
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-amber-500/25 text-[9px] text-amber-100">
                         {i + 1}
                       </span>
                       {s}
@@ -348,7 +348,7 @@ export default function SuitViewer({ onClose }: { onClose: () => void }) {
 
               <ul className="mt-3 space-y-1 border-t border-white/10 pt-2">
                 {SUIT_FACTS.map((f) => (
-                  <li key={f} className="text-[10px] leading-4 text-gray-500">
+                  <li key={f} className="text-[10px] leading-4 text-stone-500">
                     • {f}
                   </li>
                 ))}

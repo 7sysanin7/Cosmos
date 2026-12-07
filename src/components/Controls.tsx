@@ -46,7 +46,7 @@ export default function Controls({
 
       {/* Speed controls */}
       <div className="flex items-center gap-2">
-        <span className="text-xs text-gray-500 mr-1">Скорость:</span>
+        <span className="text-xs text-stone-500 mr-1">Скорость:</span>
         {SPEED_OPTIONS.map((option) => (
           <button
             key={option.value}

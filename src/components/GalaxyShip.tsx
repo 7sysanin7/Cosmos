@@ -338,7 +338,7 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
     <div
       ref={containerRef}
       className="absolute inset-0 touch-none select-none overflow-hidden"
-      style={{ background: "radial-gradient(ellipse at 50% 50%, #141230 0%, #08070f 42%, #03030a 100%)", cursor: "crosshair" }}
+      style={{ background: "radial-gradient(ellipse at 50% 50%, #141230 0%, #08070f 42%, #070b11 100%)", cursor: "crosshair" }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -487,7 +487,7 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                 title={star.nameRu}
               >
                 {dockedKey === star.nameEn && (
-                  <span className="absolute inset-[-8px] animate-ping rounded-full border border-cyan-300/60" />
+                  <span className="absolute inset-[-8px] animate-ping rounded-full border border-amber-300/60" />
                 )}
               </button>
 
@@ -505,7 +505,7 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                   <span className="text-[10px] font-medium text-white/85">{star.nameRu}</span>
                 )}
                 {zoom > star.reveal && planets.length > 0 && (
-                  <span className="ml-1 text-[9px] text-emerald-300/90">🪐 {visiblePlanets}/{planets.length}</span>
+                  <span className="ml-1 text-[9px] text-green-300/90">🪐 {visiblePlanets}/{planets.length}</span>
                 )}
               </div>
 
@@ -519,10 +519,10 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                   }}
                   data-earth-marker="home"
                 >
-                  <span className="rounded-full border border-cyan-300/60 bg-cyan-500/15 px-2 py-[2px] text-[9px] font-semibold tracking-wide text-cyan-100 shadow-[0_0_12px_rgba(34,211,238,0.35)]">
+                  <span className="rounded-full border border-amber-300/60 bg-amber-500/15 px-2 py-[2px] text-[9px] font-semibold tracking-wide text-amber-100 shadow-[0_0_12px_rgba(34,211,238,0.35)]">
                     🌍 ТЫ ЗДЕСЬ · ЗЕМЛЯ
                   </span>
-                  <span className="mt-[2px] h-3 w-px bg-cyan-300/70" />
+                  <span className="mt-[2px] h-3 w-px bg-amber-300/70" />
                 </div>
               )}
             </div>
@@ -535,9 +535,9 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
             style={{ left: 0, top: 0, transform: `translate(${goal.x}px, ${goal.y}px) translate(-50%, -50%)` }}
           >
             <div className="relative h-7 w-7">
-              <span className="absolute inset-0 animate-ping rounded-full border border-emerald-300/50" />
-              <span className="absolute inset-0 rounded-full border border-emerald-300/80" />
-              <span className="absolute inset-[11px] rounded-full bg-emerald-300" />
+              <span className="absolute inset-0 animate-ping rounded-full border border-green-300/50" />
+              <span className="absolute inset-0 rounded-full border border-green-300/80" />
+              <span className="absolute inset-[11px] rounded-full bg-green-300" />
             </div>
           </div>
         )}
@@ -595,7 +595,7 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
               <ellipse cx="0" cy="19" rx="4.5" ry="6" fill="url(#engineGlow)" opacity={0.55 + 0.45 * ship.thrust} />
             </svg>
             <div
-              className="absolute left-1/2 top-[27px] w-[3px] -translate-x-1/2 rounded-full bg-gradient-to-b from-cyan-200 to-transparent"
+              className="absolute left-1/2 top-[27px] w-[3px] -translate-x-1/2 rounded-full bg-gradient-to-b from-amber-200 to-transparent"
               style={{ height: 14 + 18 * ship.thrust, opacity: 0.35 + 0.65 * ship.thrust, boxShadow: "0 0 8px rgba(125,211,252,0.8)" }}
             />
             <div
@@ -628,18 +628,18 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
       </div>
 
       <div className="absolute bottom-4 left-4 z-30 rounded-xl border border-white/10 bg-black/55 px-3 py-2 backdrop-blur">
-        <p className="text-[10px] leading-relaxed text-gray-300 md:text-[11px]">
+        <p className="text-[10px] leading-relaxed text-stone-300 md:text-[11px]">
           <b className="text-white">Тап / клик</b> — лететь • <b className="text-white">двойной</b> — посадка
           <span className="hidden md:inline"> • <b className="text-white">колесо</b> — приближение • <b className="text-white">тяни</b> — сдвиг</span>
         </p>
-        <p className="mt-1 text-[10px] text-indigo-300">
+        <p className="mt-1 text-[10px] text-amber-300">
           Видно планет: <b className="text-white">{visiblePlanetCount}</b> · масштаб ×{zoom.toFixed(1)}
         </p>
       </div>
 
       <div className="absolute right-4 top-4 z-30 rounded-xl border border-white/10 bg-black/45 px-3 py-1.5 backdrop-blur">
-        <p className="text-[10px] text-gray-400">
-          <span className="text-cyan-300">▲</span> твой корабль
+        <p className="text-[10px] text-stone-400">
+          <span className="text-amber-300">▲</span> твой корабль
         </p>
       </div>
     </div>

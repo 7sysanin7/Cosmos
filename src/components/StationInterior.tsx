@@ -66,30 +66,30 @@ export default function StationInterior({
   };
 
   return (
-    <div className="relative h-screen w-full overflow-y-auto bg-[#05060f] text-white">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,#182142_0%,#070812_55%,#03030a_100%)]" />
+    <div className="relative h-screen w-full overflow-y-auto bg-[#0a0f16] text-white">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,#182142_0%,#0c131a_55%,#070b11_100%)]" />
 
       <div className="relative z-10 mx-auto max-w-6xl px-3 pb-6 pt-4 md:px-6">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.3em] text-cyan-300/70">борт · отсеки</p>
+            <p className="text-[10px] uppercase tracking-[0.3em] text-amber-300/70">борт · отсеки</p>
             <h1 className="mt-1 text-lg font-bold md:text-2xl">
               {deck.icon} {deck.title}
             </h1>
-            <p className="mt-1 text-[11px] text-gray-400 md:text-xs">{deck.subtitle}</p>
+            <p className="mt-1 text-[11px] text-stone-400 md:text-xs">{deck.subtitle}</p>
           </div>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-gray-300 transition hover:bg-white/10"
+              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-stone-300 transition hover:bg-white/10"
             >
               ← Ангар
             </button>
             <button
               type="button"
               onClick={onBackToCabin}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-gray-300 transition hover:bg-white/10"
+              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-stone-300 transition hover:bg-white/10"
             >
               🚪 Кабина
             </button>
@@ -98,7 +98,7 @@ export default function StationInterior({
 
         <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* схема */}
-          <div className="rounded-2xl border border-white/10 bg-[#080b18]/85 p-2 backdrop-blur md:p-3">
+          <div className="rounded-2xl border border-white/10 bg-[#0e151d]/85 p-2 backdrop-blur md:p-3">
             <svg viewBox="0 0 460 210" className="h-auto w-full select-none" role="img" aria-label="Схема станции">
               <defs>
                 <linearGradient id="modGrad" x1="0" y1="0" x2="0" y2="1">
@@ -224,26 +224,26 @@ export default function StationInterior({
           </div>
 
           {/* карточка отсека */}
-          <div className="rounded-2xl border border-white/10 bg-[#080b18]/90 p-3 backdrop-blur md:p-4">
+          <div className="rounded-2xl border border-white/10 bg-[#0e151d]/90 p-3 backdrop-blur md:p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-[10px] uppercase tracking-wide text-cyan-300/70">отсек</p>
+                <p className="text-[10px] uppercase tracking-wide text-amber-300/70">отсек</p>
                 <h2 className="text-base font-bold text-white md:text-lg">{current.name}</h2>
-                <p className="text-[10px] text-gray-500">{current.nameEn}</p>
+                <p className="text-[10px] text-stone-500">{current.nameEn}</p>
               </div>
-              <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-gray-400">
+              <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-stone-400">
                 👥 {current.crew}
               </span>
             </div>
 
-            <p className="mt-2 text-[12px] leading-5 text-gray-300">{current.purpose}</p>
+            <p className="mt-2 text-[12px] leading-5 text-stone-300">{current.purpose}</p>
 
-            <p className="mt-3 text-[10px] uppercase tracking-wide text-gray-500">Оборудование</p>
+            <p className="mt-3 text-[10px] uppercase tracking-wide text-stone-500">Оборудование</p>
             {current.id === "suit" && (
               <button
                 type="button"
                 onClick={() => setShowSuit(true)}
-                className="mt-1 w-full rounded-lg bg-cyan-500/20 px-2.5 py-2 text-[11px] font-medium text-cyan-50 ring-1 ring-cyan-400/40 transition hover:bg-cyan-500/30"
+                className="mt-1 w-full rounded-lg bg-amber-500/20 px-2.5 py-2 text-[11px] font-medium text-amber-50 ring-1 ring-amber-400/40 transition hover:bg-amber-500/30"
               >
                 🧑‍🚀 Рассмотреть скафандр по деталям
               </button>
@@ -254,7 +254,7 @@ export default function StationInterior({
                   <p className="text-[11px] font-medium text-white">
                     {e.icon} {e.title}
                   </p>
-                  <p className="text-[10px] leading-4 text-gray-400">{e.text}</p>
+                  <p className="text-[10px] leading-4 text-stone-400">{e.text}</p>
                 </li>
               ))}
             </ul>
@@ -263,29 +263,29 @@ export default function StationInterior({
               💡 {current.fact}
             </p>
 
-            <p className="mt-3 text-[10px] uppercase tracking-wide text-gray-500">Перейти</p>
+            <p className="mt-3 text-[10px] uppercase tracking-wide text-stone-500">Перейти</p>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {neighbors.map((n) => (
                 <button
                   key={n.id}
                   type="button"
                   onClick={() => go(n.id)}
-                  className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] text-cyan-100 transition hover:bg-cyan-500/20"
+                  className="rounded-full border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 text-[11px] text-amber-100 transition hover:bg-amber-500/20"
                 >
                   → {n.name}
                 </button>
               ))}
             </div>
 
-            <div className="mt-3 border-t border-white/10 pt-2 text-[10px] text-gray-500">
+            <div className="mt-3 border-t border-white/10 pt-2 text-[10px] text-stone-500">
               Изучено отсеков: {visited.length} из {parts.length}
             </div>
           </div>
         </div>
 
-        <div className="mt-3 rounded-2xl border border-white/10 bg-[#080b18]/85 p-3 backdrop-blur">
-          <p className="text-[10px] uppercase tracking-wide text-gray-500">Как это устроено</p>
-          <div className="mt-1 grid gap-2 text-[11px] leading-4 text-gray-300 sm:grid-cols-3">
+        <div className="mt-3 rounded-2xl border border-white/10 bg-[#0e151d]/85 p-3 backdrop-blur">
+          <p className="text-[10px] uppercase tracking-wide text-stone-500">Как это устроено</p>
+          <div className="mt-1 grid gap-2 text-[11px] leading-4 text-stone-300 sm:grid-cols-3">
             <p>🔒 Все переходы — герметичные двери: станцию делят на отсеки, чтобы авария в одном не затронула другие.</p>
             <p>🌬️ Воздух гоняют вентиляторы, а кислород получают из воды электролизом.</p>
             <p>🦾 Снаружи работает робот-манипулятор: он ловит грузовые корабли и помогает космонавтам.</p>

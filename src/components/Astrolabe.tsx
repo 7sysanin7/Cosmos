@@ -66,11 +66,11 @@ export default function Astrolabe({ onClose }: { onClose: () => void }) {
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-white md:text-2xl">🕰️ Астролябия — древний «компьютер» неба</h2>
-              <p className="text-[11px] text-gray-400 md:text-xs">
+              <p className="text-[11px] text-stone-400 md:text-xs">
                 Крути диски и смотри, как меняется Солнце на небе в течение дня и года
               </p>
             </div>
-            <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-gray-300 hover:bg-white/15 hover:text-white" aria-label="Закрыть">
+            <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-stone-300 hover:bg-white/15 hover:text-white" aria-label="Закрыть">
               ✕
             </button>
           </div>
@@ -126,7 +126,7 @@ export default function Astrolabe({ onClose }: { onClose: () => void }) {
 
             <div className="space-y-3">
               <div>
-                <label className="mb-1 flex items-center justify-between text-[11px] text-gray-400">
+                <label className="mb-1 flex items-center justify-between text-[11px] text-stone-400">
                   <span>Месяц года</span>
                   <span className="text-white">{MONTHS[month]}</span>
                 </label>
@@ -141,7 +141,7 @@ export default function Astrolabe({ onClose }: { onClose: () => void }) {
                 />
               </div>
               <div>
-                <label className="mb-1 flex items-center justify-between text-[11px] text-gray-400">
+                <label className="mb-1 flex items-center justify-between text-[11px] text-stone-400">
                   <span>Время суток</span>
                   <span className="text-white">{String(hour).padStart(2, "0")}:00</span>
                 </label>
@@ -156,7 +156,7 @@ export default function Astrolabe({ onClose }: { onClose: () => void }) {
                 />
               </div>
               <div>
-                <p className="mb-1 text-[11px] text-gray-400">Где ты находишься</p>
+                <p className="mb-1 text-[11px] text-stone-400">Где ты находишься</p>
                 <div className="flex flex-wrap gap-1.5">
                   {LATITUDES.map((p) => (
                     <button
@@ -164,7 +164,7 @@ export default function Astrolabe({ onClose }: { onClose: () => void }) {
                       type="button"
                       onClick={() => setPlaceId(p.id)}
                       className={`rounded-full px-2.5 py-1 text-[11px] transition ${
-                        placeId === p.id ? "bg-amber-500/30 text-amber-100 ring-1 ring-amber-400/50" : "bg-white/5 text-gray-400 hover:bg-white/10"
+                        placeId === p.id ? "bg-amber-500/30 text-amber-100 ring-1 ring-amber-400/50" : "bg-white/5 text-stone-400 hover:bg-white/10"
                       }`}
                     >
                       {p.label}
@@ -175,7 +175,7 @@ export default function Astrolabe({ onClose }: { onClose: () => void }) {
 
               <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 px-3 py-2.5">
                 <p className="text-[10px] uppercase tracking-wide text-amber-300">Что видно на небе</p>
-                <ul className="mt-1 space-y-1 text-[11px] leading-4 text-gray-200">
+                <ul className="mt-1 space-y-1 text-[11px] leading-4 text-stone-200">
                   <li>Солнце {sunAltitude > 0 ? "высоко над горизонтом" : "под горизонтом"} · высота {sunAltitude.toFixed(0)}°</li>
                   <li>Сторона света: {azimuthName(sunAzimuth)}</li>
                   <li>
@@ -190,13 +190,13 @@ export default function Astrolabe({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={() => setShowTip((v) => !v)}
-                className="w-full rounded-lg bg-white/5 px-3 py-2 text-[11px] text-indigo-200 transition hover:bg-white/10"
+                className="w-full rounded-lg bg-white/5 px-3 py-2 text-[11px] text-amber-200 transition hover:bg-white/10"
                 aria-expanded={showTip}
               >
                 Как работала астролябия?
               </button>
               {showTip && (
-                <p className="rounded-lg bg-white/5 px-3 py-2 text-[11px] leading-5 text-gray-300">
+                <p className="rounded-lg bg-white/5 px-3 py-2 text-[11px] leading-5 text-stone-300">
                   Астролябия — это круг из металла с решёткой-арахной. Вращая её, моряки и учёные ловили на ней положение Солнца
                   и звёзд и по отмеченным дугам узнавали время и сторону света. Получается тот же принцип, который ты сейчас
                   крутишь ползунками: чем выше Солнце и чем дольше день, тем больше на небе света.
@@ -205,7 +205,7 @@ export default function Astrolabe({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          <p className="mt-3 border-t border-white/10 pt-2 text-[10px] leading-relaxed text-gray-500">
+          <p className="mt-3 border-t border-white/10 pt-2 text-[10px] leading-relaxed text-stone-500">
             Высоты и длина дня посчитаны по упрощённой формуле для широты места. В полярных областях Солнце может не заходить
             или не выходить вообще — это видно по результату.
           </p>

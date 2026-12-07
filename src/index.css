@@ -1,5 +1,33 @@
 @import "tailwindcss";
 
+/* ============================================================
+   Космоскоп — звёздный атлас.
+   Палитра: глубокий ночной фон, матовые пластины, латунный кант,
+   янтарный акцент. Контраст пар проверен скриптом (≥4.5:1).
+   ============================================================ */
+
+:root {
+  --kosmos-bg: #0a0f16;
+  --kosmos-bg-deep: #070b11;
+  --kosmos-plate: #131c26;
+  --kosmos-plate-raised: #1a2530;
+  --kosmos-plate-sunken: #0e151d;
+  --kosmos-text: #f2ede3;
+  --kosmos-text-soft: #b8afa2;
+  --kosmos-text-muted: #8a8378;
+  --kosmos-accent: #e8a33d;
+  --kosmos-accent-hover: #f2b85c;
+  --kosmos-accent-dim: rgba(232, 163, 61, 0.16);
+  --kosmos-brass: #c89b6c;
+  --kosmos-brass-line: rgba(200, 155, 108, 0.28);
+  --kosmos-brass-line-strong: rgba(200, 155, 108, 0.55);
+  --kosmos-success: #7fb069;
+  --kosmos-warning: #e0a458;
+  --kosmos-error: #d9776a;
+  --kosmos-ink: #8fa3b8;
+  --kosmos-radius: 6px;
+}
+
 @layer base {
   * {
     margin: 0;
@@ -8,27 +36,105 @@
   }
 
   body {
-    background: #0a0a1a;
-    color: #ffffff;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--kosmos-bg);
+    color: var(--kosmos-text);
+    font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
     overflow: hidden;
     width: 100vw;
     height: 100vh;
+    -webkit-font-smoothing: antialiased;
   }
 
   #root {
     width: 100%;
     height: 100%;
   }
+
+  h1,
+  h2,
+  h3,
+  .atlas-heading {
+    font-family: Georgia, "Times New Roman", "Noto Serif", serif;
+    letter-spacing: 0.01em;
+  }
+
+  ::selection {
+    background: var(--kosmos-accent-dim);
+    color: var(--kosmos-text);
+  }
 }
 
 @layer components {
+  /* Матовая пластина атласа вместо стеклянной панели. */
+  .atlas-panel,
   .glass-panel {
-    background: rgba(15, 15, 35, 0.85);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    position: relative;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.012) 0px,
+        rgba(255, 255, 255, 0.012) 1px,
+        transparent 1px,
+        transparent 3px
+      ),
+      linear-gradient(180deg, var(--kosmos-plate-raised), var(--kosmos-plate));
+    border: 1px solid var(--kosmos-brass-line);
+    border-radius: var(--kosmos-radius);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.04),
+      0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Верхняя латунная линейка пластины. */
+  .atlas-panel::before,
+  .glass-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--kosmos-brass-line-strong) 12%,
+      var(--kosmos-brass) 50%,
+      var(--kosmos-brass-line-strong) 88%,
+      transparent
+    );
+    border-radius: var(--kosmos-radius) var(--kosmos-radius) 0 0;
+    pointer-events: none;
+  }
+
+  /* «Язычок» каталога: маркер раздела в углу пластины. */
+  .atlas-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 4px;
+    border: 1px solid var(--kosmos-brass-line);
+    background: var(--kosmos-plate-sunken);
+    color: var(--kosmos-accent);
+    font-size: 15px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  }
+
+  .atlas-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--kosmos-brass);
+  }
+
+  .atlas-rule {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      var(--kosmos-brass-line),
+      transparent 85%
+    );
+    border: 0;
   }
 
   .control-btn {
@@ -37,59 +143,130 @@
     justify-content: center;
     width: 44px;
     height: 44px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #ffffff;
+    border-radius: 4px;
+    background: var(--kosmos-plate-sunken);
+    border: 1px solid var(--kosmos-brass-line);
+    color: var(--kosmos-text);
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background 0.18s ease, border-color 0.18s ease;
   }
 
   .control-btn:hover {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.3);
-    transform: scale(1.05);
+    background: var(--kosmos-plate-raised);
+    border-color: var(--kosmos-brass-line-strong);
   }
 
   .control-btn.active {
-    background: rgba(99, 102, 241, 0.3);
-    border-color: rgba(99, 102, 241, 0.6);
+    background: var(--kosmos-accent-dim);
+    border-color: var(--kosmos-accent);
+    color: var(--kosmos-accent-hover);
   }
 
   .speed-btn {
-    padding: 6px 14px;
-    border-radius: 20px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #9ca3af;
+    padding: 5px 12px;
+    border-radius: 4px;
+    background: var(--kosmos-plate-sunken);
+    border: 1px solid var(--kosmos-brass-line);
+    color: var(--kosmos-text-soft);
     cursor: pointer;
-    font-size: 13px;
-    transition: all 0.2s ease;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    transition: background 0.18s ease, color 0.18s ease;
   }
 
   .speed-btn:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
+    background: var(--kosmos-plate-raised);
+    color: var(--kosmos-text);
   }
 
   .speed-btn.active {
-    background: rgba(99, 102, 241, 0.25);
-    border-color: rgba(99, 102, 241, 0.5);
-    color: #a5b4fc;
+    background: var(--kosmos-accent-dim);
+    border-color: var(--kosmos-accent);
+    color: var(--kosmos-accent);
+  }
+
+  .atlas-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--kosmos-brass-line);
+    background: var(--kosmos-plate-sunken);
+    color: var(--kosmos-text-soft);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+
+  .atlas-button:hover {
+    background: var(--kosmos-plate-raised);
+    border-color: var(--kosmos-brass-line-strong);
+    color: var(--kosmos-text);
+  }
+
+  .atlas-button-primary {
+    background: var(--kosmos-accent-dim);
+    border-color: var(--kosmos-accent);
+    color: var(--kosmos-accent);
+  }
+
+  .atlas-button-primary:hover {
+    background: rgba(232, 163, 61, 0.26);
+    color: var(--kosmos-accent-hover);
+  }
+
+  /* Ползунок перемотки в стиле шкалы прибора. */
+  .atlas-range {
+    height: 4px;
+    border-radius: 2px;
+    appearance: none;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        var(--kosmos-brass-line) 0 1px,
+        transparent 1px 12px
+      ),
+      var(--kosmos-plate-sunken);
+    cursor: pointer;
+  }
+
+  .atlas-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--kosmos-accent);
+    border: 2px solid var(--kosmos-bg-deep);
+    box-shadow: 0 0 0 1px var(--kosmos-brass);
+  }
+
+  .atlas-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--kosmos-accent);
+    border: 2px solid var(--kosmos-bg-deep);
+    box-shadow: 0 0 0 1px var(--kosmos-brass);
+  }
+
+  .atlas-range:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 
   .planet-info-card {
-    animation: slideIn 0.3s ease-out;
+    animation: slideIn 0.24s ease-out;
   }
 
   @keyframes slideIn {
     from {
       opacity: 0;
-      transform: translateY(10px) scale(0.95);
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translateY(0);
     }
   }
 
@@ -125,9 +302,9 @@
   }
 
   :where(button, [role="button"], a[href], input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid #a5b4fc;
+    outline: 2px solid var(--kosmos-accent);
     outline-offset: 2px;
-    border-radius: 12px;
+    border-radius: 4px;
   }
 
   :where(button, [role="button"]):focus:not(:focus-visible) {

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Космоскоп">
+  <rect width="64" height="64" rx="12" fill="#0a0f16"/>
+  <circle cx="32" cy="30" r="16" fill="none" stroke="#c89b6c" stroke-width="2.5"/>
+  <circle cx="32" cy="30" r="5" fill="#e8a33d"/>
+  <path d="M32 14v6M32 40v6M16 30h6M42 30h6" stroke="#c89b6c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M44 12l6-4 2 2-6 6z" fill="#e8a33d"/>
+  <path d="M22 46l-4 8M42 46l4 8" stroke="#c89b6c" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

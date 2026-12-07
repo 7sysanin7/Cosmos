@@ -160,7 +160,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-[#0a0a1a]">
+    <div className="relative w-full h-screen overflow-hidden bg-[#0a0f16]">
       <SolarSystemCanvas
         isPlaying={isPlaying}
         speed={speed}
@@ -179,11 +179,11 @@ export default function App() {
           <div className="text-2xl">🕐</div>
           <div>
             <p className="text-lg font-mono font-bold text-white tracking-wider">{formatClock(shownDate)}</p>
-            <p className="text-xs text-gray-400">{formatDate(shownDate)}</p>
+            <p className="text-xs text-stone-400">{formatDate(shownDate)}</p>
           </div>
         </div>
         {useRealPositions && (
-          <p className="text-[10px] text-indigo-300 mt-1 flex items-center gap-1">
+          <p className="text-[10px] text-amber-300 mt-1 flex items-center gap-1">
             <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
             {dayOffset === 0 ? "Реальные позиции планет" : `Перемотка: ${dayOffset > 0 ? "+" : ""}${dayOffset} дн.`}
           </p>
@@ -205,7 +205,7 @@ export default function App() {
       <button
         type="button"
         onClick={backToCockpit}
-        className="absolute bottom-24 left-4 z-30 glass-panel flex items-center gap-2 px-3 py-2 text-xs text-gray-200 transition hover:bg-white/10 md:bottom-4"
+        className="absolute bottom-24 left-4 z-30 glass-panel flex items-center gap-2 px-3 py-2 text-xs text-stone-200 transition hover:bg-white/10 md:bottom-4"
         aria-label="Вернуться в кабину"
       >
         <span className="text-base">🚪</span>
@@ -217,7 +217,7 @@ export default function App() {
         <h1 className="text-2xl md:text-3xl font-bold text-white/90 tracking-wide text-center">
           ☀️ Солнечная система
         </h1>
-        <p className="text-center text-xs text-gray-400 mt-1">
+        <p className="text-center text-xs text-stone-400 mt-1">
           Нажмите на планету для получения информации
         </p>
       </div>
@@ -226,12 +226,12 @@ export default function App() {
       <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
         <button
           onClick={() => setScreen("galaxy")}
-          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer border-cyan-400/30"
+          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer border-amber-400/30"
         >
           <span className="text-xl group-hover:animate-pulse">🚀</span>
           <div className="text-left">
             <p className="text-sm font-medium text-white">Корабль по галактике</p>
-            <p className="text-[10px] text-cyan-300/80">Летай и открывай планеты</p>
+            <p className="text-[10px] text-amber-300/80">Летай и открывай планеты</p>
           </div>
         </button>
 
@@ -242,7 +242,7 @@ export default function App() {
           <span className="text-xl group-hover:animate-pulse">🔭</span>
           <div className="text-left">
             <p className="text-sm font-medium text-white">Карта космоса</p>
-            <p className="text-[10px] text-gray-400">Созвездия и звёзды</p>
+            <p className="text-[10px] text-stone-400">Созвездия и звёзды</p>
           </div>
         </button>
 
@@ -260,14 +260,14 @@ export default function App() {
         <button
           onClick={handleToggleRealPositions}
           className={`glass-panel px-4 py-2 flex items-center gap-2 transition-all cursor-pointer ${
-            useRealPositions ? "border-indigo-400/50" : ""
+            useRealPositions ? "border-amber-400/50" : ""
           }`}
         >
           <span className="text-lg">🌍</span>
           <div className="text-left">
             <p className="text-xs font-medium text-white">{useRealPositions ? "Реальные позиции" : "Анимация"}</p>
           </div>
-          <div className={`relative w-9 h-5 rounded-full transition-colors ${useRealPositions ? "bg-indigo-400" : "bg-gray-600"}`}>
+          <div className={`relative w-9 h-5 rounded-full transition-colors ${useRealPositions ? "bg-amber-400" : "bg-stone-600"}`}>
             <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all shadow ${useRealPositions ? "left-[18px]" : "left-0.5"}`} />
           </div>
         </button>
@@ -302,7 +302,7 @@ export default function App() {
               className="w-4 h-4 rounded-full flex-shrink-0"
               style={{ background: `radial-gradient(circle at 35% 35%, ${planet.gradient[0]}, ${planet.gradient[1]})` }}
             />
-            <span className="text-xs text-gray-300 whitespace-nowrap">{planet.nameRu}</span>
+            <span className="text-xs text-stone-300 whitespace-nowrap">{planet.nameRu}</span>
           </button>
         ))}
       </div>
@@ -351,7 +351,7 @@ export default function App() {
                 className="w-4 h-4 rounded-full"
                 style={{ background: `radial-gradient(circle at 35% 35%, ${planet.gradient[0]}, ${planet.gradient[1]})` }}
               />
-              <span className="text-[10px] text-gray-400">{planet.nameRu}</span>
+              <span className="text-[10px] text-stone-400">{planet.nameRu}</span>
             </button>
           ))}
         </div>

@@ -42,14 +42,14 @@ export default function EventsPanel({ onClose }: { onClose: () => void }) {
           <div className="mb-3 flex items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-white md:text-2xl">🔭 События и кометы</h2>
-              <p className="text-[11px] text-gray-400 md:text-xs">
+              <p className="text-[11px] text-stone-400 md:text-xs">
                 Календарь того, что стоит увидеть на небе — и что происходит в космосе
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-gray-300 transition hover:bg-white/15 hover:text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5 text-stone-300 transition hover:bg-white/15 hover:text-white"
               aria-label="Закрыть"
             >
               ✕
@@ -57,19 +57,19 @@ export default function EventsPanel({ onClose }: { onClose: () => void }) {
           </div>
 
           {next && (
-            <div className="mb-4 rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-3">
-              <p className="text-[10px] uppercase tracking-wide text-indigo-300">Ближайшее событие</p>
+            <div className="mb-4 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3">
+              <p className="text-[10px] uppercase tracking-wide text-amber-300">Ближайшее событие</p>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-lg font-semibold text-white">
                   {next.icon} {next.title}
                 </span>
-                <span className="text-xs text-indigo-200">
+                <span className="text-xs text-amber-200">
                   {daysUntil(next.date) === 0
                     ? "уже сегодня!"
                     : `через ${daysUntil(next.date)} ${plural(daysUntil(next.date), "день", "дня", "дней")}`}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-gray-400">{next.monthLabel}</p>
+              <p className="mt-1 text-[11px] text-stone-400">{next.monthLabel}</p>
             </div>
           )}
 
@@ -86,8 +86,8 @@ export default function EventsPanel({ onClose }: { onClose: () => void }) {
                 onClick={() => setTab(t.id)}
                 className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
                   tab === t.id
-                    ? "bg-indigo-500/35 text-indigo-100 ring-1 ring-indigo-400/50"
-                    : "bg-white/5 text-gray-400 hover:bg-white/10"
+                    ? "bg-amber-500/35 text-amber-100 ring-1 ring-amber-400/50"
+                    : "bg-white/5 text-stone-400 hover:bg-white/10"
                 }`}
               >
                 {t.icon} {t.label}
@@ -98,7 +98,7 @@ export default function EventsPanel({ onClose }: { onClose: () => void }) {
                 type="button"
                 onClick={() => setOnlyRussia((v) => !v)}
                 className={`ml-auto rounded-full px-3 py-1.5 text-[11px] transition ${
-                  onlyRussia ? "bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400/50" : "bg-white/5 text-gray-400 hover:bg-white/10"
+                  onlyRussia ? "bg-green-500/30 text-green-100 ring-1 ring-green-400/50" : "bg-white/5 text-stone-400 hover:bg-white/10"
                 }`}
                 aria-pressed={onlyRussia}
               >
@@ -128,13 +128,13 @@ export default function EventsPanel({ onClose }: { onClose: () => void }) {
                     <span className="text-xl leading-6">☄️</span>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-white">{comet.name}</p>
-                      <p className="text-[10px] text-gray-500">{comet.nameEn}</p>
-                      <p className="mt-1 text-[12px] leading-5 text-gray-300">{comet.description}</p>
+                      <p className="text-[10px] text-stone-500">{comet.nameEn}</p>
+                      <p className="mt-1 text-[12px] leading-5 text-stone-300">{comet.description}</p>
                       <ul className="mt-2 space-y-1.5">
                         {comet.facts.map((f, i) => (
                           <li key={i} className="flex gap-2">
                             <span className="shrink-0 text-[13px]">{f.icon}</span>
-                            <span className="text-[11px] leading-5 text-gray-400">{f.text}</span>
+                            <span className="text-[11px] leading-5 text-stone-400">{f.text}</span>
                           </li>
                         ))}
                       </ul>
@@ -145,7 +145,7 @@ export default function EventsPanel({ onClose }: { onClose: () => void }) {
             </ul>
           )}
 
-          <p className="mt-3 border-t border-white/10 pt-2 text-[10px] leading-relaxed text-gray-500">
+          <p className="mt-3 border-t border-white/10 pt-2 text-[10px] leading-relaxed text-stone-500">
             Даты потоков и противостояний близки к реальным; подробные условия видимости на конкретном месте лучше проверять
             в местном планетарии — за городом и в тёмную ночь видно больше.
           </p>
@@ -162,7 +162,7 @@ function EventRow({ event, open, onToggle }: { event: SpaceEvent; open: boolean;
   return (
     <li
       className={`rounded-xl border transition ${
-        open ? "border-indigo-400/40 bg-indigo-500/10" : "border-white/5 bg-white/[0.03] hover:bg-white/[0.06]"
+        open ? "border-amber-400/40 bg-amber-500/10" : "border-white/5 bg-white/[0.03] hover:bg-white/[0.06]"
       }`}
     >
       <button type="button" onClick={onToggle} className="flex w-full items-start gap-3 px-3 py-2.5 text-left" aria-expanded={open}>
@@ -170,17 +170,17 @@ function EventRow({ event, open, onToggle }: { event: SpaceEvent; open: boolean;
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-sm font-medium text-white">{event.title}</span>
-            <span className="text-[10px] text-gray-500">{event.monthLabel}</span>
+            <span className="text-[10px] text-stone-500">{event.monthLabel}</span>
           </span>
-          <span className="mt-0.5 block text-[11px] text-gray-400">{event.short}</span>
+          <span className="mt-0.5 block text-[11px] text-stone-400">{event.short}</span>
         </span>
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${
             past
-              ? "bg-white/5 text-gray-500"
+              ? "bg-white/5 text-stone-500"
               : left <= 7
-              ? "bg-emerald-500/25 text-emerald-200"
-              : "bg-indigo-500/20 text-indigo-200"
+              ? "bg-green-500/25 text-green-200"
+              : "bg-amber-500/20 text-amber-200"
           }`}
         >
           {past ? "прошло" : left === 0 ? "сегодня" : `${left} ${plural(left, "день", "дня", "дней")}`}
@@ -188,11 +188,11 @@ function EventRow({ event, open, onToggle }: { event: SpaceEvent; open: boolean;
       </button>
       {open && (
         <div className="border-t border-white/10 px-3 py-2.5">
-          <p className="text-[12px] leading-5 text-gray-300">{event.details}</p>
+          <p className="text-[12px] leading-5 text-stone-300">{event.details}</p>
           <p className="mt-2 rounded-lg bg-amber-400/10 px-2.5 py-2 text-[11px] leading-5 text-amber-100">
             💡 {event.fact}
           </p>
-          <p className="mt-2 text-[10px] text-gray-500">
+          <p className="mt-2 text-[10px] text-stone-500">
             {event.visibleFromRussia ? "🇷🇺 Видно из России (при ясном небе)" : "🧭 Лучше наблюдать за пределами России"}
           </p>
         </div>
