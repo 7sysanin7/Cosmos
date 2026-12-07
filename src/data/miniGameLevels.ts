@@ -1,6 +1,6 @@
 import { VANYA_FACTS } from "./vanya";
 
-export type MiniGameKind = "collect" | "maze" | "quiz" | "dodge";
+export type MiniGameKind = "roadHome" | "maze" | "quiz" | "dodge";
 
 export interface LevelConfig {
   index: number;
@@ -14,7 +14,7 @@ export interface LevelConfig {
   factSeed: number;
 }
 
-const KINDS: MiniGameKind[] = ["collect", "maze", "quiz", "dodge"];
+const KINDS: MiniGameKind[] = ["roadHome", "maze", "quiz", "dodge"];
 
 const PLANET_ORDER = [
   "sun",
@@ -30,7 +30,7 @@ const PLANET_ORDER = [
 ];
 
 const KIND_TITLES: Record<MiniGameKind, string> = {
-  collect: "Звёздный сбор",
+  roadHome: "Дорога домой",
   maze: "Лабиринт станции",
   quiz: "Космическая викторина",
   dodge: "Метеорный поток",
@@ -48,7 +48,7 @@ export function buildLevels(): LevelConfig[] {
       const difficulty = 1 + (i / (CYCLE - 1)) * 4;
       const planet = PLANET_ORDER[(k * 7 + i) % PLANET_ORDER.length];
       const goal =
-        kind === "collect" ? 4 + i
+        kind === "roadHome" ? 6 + i * 2
         : kind === "quiz" ? 3 + Math.floor(i / 3)
         : kind === "maze" ? 1
         : 15 + i * 2;
@@ -70,11 +70,12 @@ export const LEVELS = buildLevels();
 
 export const GAMES: { kind: MiniGameKind; name: string; icon: string; about: string; controls: string }[] = [
   {
-    kind: "collect",
-    name: "Звёздный сбор",
-    icon: "⭐",
-    about: "Ваня ходит по космической площадке и собирает звёзды. Собери все — уровень пройден.",
-    controls: "Стрелки / WASD — ходьба, мышь — клик по цели",
+    kind: "roadHome",
+    name: "Дорога домой",
+    icon: "🚀",
+    about:
+      "Ваня летит к Земле сквозь астероидный пояс, а вокруг кружат инопланетные тарелки. Сбивай всё, что летит навстречу, и продержись до дома.",
+    controls: "Стрелки / A D — manoeuvр, Space — выстрел, мышь — целиться и стрелять",
   },
   {
     kind: "maze",

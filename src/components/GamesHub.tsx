@@ -10,14 +10,14 @@ interface Props {
 }
 
 const KIND_ICON: Record<MiniGameKind, string> = {
-  collect: "⭐",
+  roadHome: "🚀",
   maze: "🚪",
   quiz: "❓",
   dodge: "☄️",
 };
 
 export default function GamesHub({ onClose, progress, onPlay }: Props) {
-  const [tab, setTab] = useState<MiniGameKind>("collect");
+  const [tab, setTab] = useState<MiniGameKind>("roadHome");
   const [speech, setSpeech] = useState<string | null>(
     "Привет! Я Ваня. Тут игры, где мы вместе узнаём космос. Выбери игру!"
   );

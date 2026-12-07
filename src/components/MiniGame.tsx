@@ -124,13 +124,20 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
   const reset = useCallback(() => {
     gameRef.current = {
       vx: W / 2,
-      vy: H / 2,
+      vy: H - 60,
       stars: [] as { x: number; y: number; got: boolean }[],
       goal: level.goal,
       t: 0,
       meteors: [] as { x: number; y: number; vx: number; vy: number; r: number }[],
       maze: [] as { x: number; y: number; w: number; h: number }[],
       collected: 0,
+      targets: [] as any[],
+      bullets: [] as any[],
+      booms: [] as any[],
+      destroyed: 0,
+      fire: 0,
+      spawn: 0,
+      mouseFire: false,
     };
     setScore(0);
     setQuizStep(0);
@@ -257,24 +264,67 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
           }
         }
 
-        if (level.kind === "collect") {
-          if (g.stars.length === 0) {
-            for (let i = 0; i < level.goal; i++) {
-              g.stars.push({
-                x: 60 + Math.random() * (W - 120),
-                y: 80 + Math.random() * (H - 140),
-                got: false,
-              });
+        if (level.kind === "roadHome") {
+          /* Дорога домой: корабль снизу, цели летят сверху навстречу. */
+          g.spawn = (g.spawn ?? 0) + dt;
+          const interval = Math.max(0.42, 1.15 - level.difficulty * 0.13);
+          if (g.spawn > interval) {
+            g.spawn = 0;
+            const isSaucer = Math.random() < 0.32;
+            const speed = (isSaucer ? 55 : 85) + level.difficulty * (isSaucer ? 12 : 16);
+            g.targets.push({
+              x: 50 + Math.random() * (W - 100),
+              y: -30,
+              vx: (Math.random() - 0.5) * 40,
+              vy: speed,
+              r: isSaucer ? 20 : 13 + Math.random() * 9,
+              kind: isSaucer ? "saucer" : "asteroid",
+              hp: isSaucer ? 2 : 1,
+              wobble: Math.random() * Math.PI * 2,
+            });
+          }
+
+          for (const t of g.targets) {
+            t.wobble += dt * 2;
+            t.x += (t.vx + (t.kind === "saucer" ? Math.sin(t.wobble) * 70 : 0)) * dt;
+            t.y += t.vy * dt;
+            if (t.y > H - 20 && t.y < H + 40) {
+              setState("lose");
             }
           }
-          for (const s of g.stars) {
-            if (!s.got && Math.hypot(s.x - g.vx, s.y - g.vy) < 30) {
-              s.got = true;
-              g.collected += 1;
-              setScore(g.collected);
-              if (g.collected >= level.goal) complete(3);
+
+          /* Пули */
+          g.fire = (g.fire ?? 0) + dt;
+          const wantFire = keys.current[" "] || g.mouseFire;
+          if (wantFire && g.fire > 0.17) {
+            g.fire = 0;
+            g.bullets.push({ x: g.vx, y: H - 46, vy: -520 });
+          }
+          for (const b of g.bullets) b.y += b.vy * dt;
+
+          /* Попадания */
+          for (const b of g.bullets) {
+            for (const t of g.targets) {
+              if (t.hp <= 0) continue;
+              if (Math.hypot(b.x - t.x, b.y - t.y) < t.r + 3) {
+                t.hp -= 1;
+                b.y = -100;
+                if (t.hp <= 0) {
+                  g.destroyed += 1;
+                  setScore(g.destroyed);
+                  g.booms.push({ x: t.x, y: t.y, t: 0, kind: t.kind });
+                  if (g.destroyed >= level.goal) complete(3);
+                }
+              }
             }
           }
+
+          for (const boom of g.booms) boom.t += dt;
+          g.booms = g.booms.filter((b: any) => b.t < 0.45);
+          g.bullets = g.bullets.filter((b: any) => b.y > -20);
+          g.targets = g.targets.filter(
+            (t: any) => t.hp > 0 && t.y < H + 60 && t.x > -60 && t.x < W + 60
+          );
         }
 
         if (level.kind === "dodge") {
@@ -346,26 +396,113 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
         ctx.fillText("ВЫХОД", W - 45, 56);
       }
 
-      if (level.kind === "collect") {
-        for (const s of g.stars) {
-          if (s.got) continue;
+      if (level.kind === "roadHome") {
+        /* Цели: астероиды и инопланетные тарелки */
+        for (const t of g.targets) {
           ctx.save();
-          ctx.translate(s.x, s.y + Math.sin(g.t * 3 + s.x) * 4);
-          ctx.fillStyle = "#ffd24a";
-          ctx.strokeStyle = "#b8791a";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          for (let k = 0; k < 5; k++) {
-            const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
-            const a2 = a + Math.PI / 5;
-            ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11);
-            ctx.lineTo(Math.cos(a2) * 5, Math.sin(a2) * 5);
+          ctx.translate(t.x, t.y);
+          if (t.kind === "saucer") {
+            // тарелка: купол + диск, с бликом
+            ctx.fillStyle = "#8fd6a8";
+            ctx.strokeStyle = "#2f6b45";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, t.r, t.r * 0.42, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, -t.r * 0.18, t.r * 0.5, Math.PI, Math.PI * 2);
+            ctx.fillStyle = "#c8f4d8";
+            ctx.fill();
+            ctx.stroke();
+            for (let i = -1; i <= 1; i++) {
+              ctx.beginPath();
+              ctx.arc(i * t.r * 0.5, 0, 2.2, 0, Math.PI * 2);
+              ctx.fillStyle = "#ffd24a";
+              ctx.fill();
+            }
+          } else {
+            // астероид: неровный камень
+            ctx.fillStyle = "#a0684a";
+            ctx.strokeStyle = "#5c3a28";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            const pts = 7;
+            for (let i = 0; i < pts; i++) {
+              const a = (i / pts) * Math.PI * 2;
+              const rr = t.r * (0.75 + ((i * 37) % 10) / 26);
+              const px = Math.cos(a) * rr;
+              const py = Math.sin(a) * rr;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "rgba(0,0,0,0.18)";
+            ctx.beginPath();
+            ctx.arc(-t.r * 0.25, -t.r * 0.2, t.r * 0.22, 0, Math.PI * 2);
+            ctx.fill();
           }
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
           ctx.restore();
         }
+
+        /* Пули */
+        for (const b of g.bullets) {
+          ctx.fillStyle = "#ffe07a";
+          ctx.shadowColor = "#ffc93c";
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.roundRect(b.x - 2, b.y - 9, 4, 14, 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        /* Взрывы */
+        for (const bm of g.booms) {
+          const k = bm.t / 0.45;
+          ctx.globalAlpha = 1 - k;
+          ctx.strokeStyle = bm.kind === "saucer" ? "#a8f0c0" : "#ffb45c";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(bm.x, bm.y, 8 + k * 26, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(bm.x, bm.y, 4 + k * 14, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        /* Корабль Вани */
+        const shipY = H - 46;
+        ctx.save();
+        ctx.translate(g.vx, shipY);
+        ctx.fillStyle = "#f2f0ea";
+        ctx.strokeStyle = "#1d3557";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -20);
+        ctx.lineTo(13, 10);
+        ctx.lineTo(0, 4);
+        ctx.lineTo(-13, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#3aa0d8";
+        ctx.beginPath();
+        ctx.arc(0, -6, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // пламя
+        const fl = 6 + Math.sin(g.t * 22) * 3;
+        ctx.fillStyle = "#ffb45c";
+        ctx.beginPath();
+        ctx.moveTo(-4, 10);
+        ctx.lineTo(0, 10 + fl);
+        ctx.lineTo(4, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
 
       if (level.kind === "dodge") {
@@ -380,7 +517,7 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
         }
       }
 
-      if (level.kind !== "quiz") {
+      if (level.kind !== "quiz" && level.kind !== "roadHome") {
         drawVanya(ctx, g.vx, g.vy, 1, !!g.flip, Math.floor(g.t * 4));
       }
 
@@ -393,7 +530,7 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
       const hud =
         level.kind === "dodge"
           ? `Продержись: ${score} / ${level.goal} с`
-          : `Собрано: ${score} / ${level.goal}`;
+          : `Сбито: ${score} / ${level.goal}`;
       ctx.fillText(hud, 14, 22);
       ctx.textAlign = "right";
       ctx.fillStyle = "#e8a33d";
@@ -458,13 +595,27 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
           </div>
         ) : (
           <div className="atlas-panel overflow-hidden p-2">
-            <canvas ref={canvasRef} width={W} height={H} className="h-auto w-full rounded" />
+            <canvas
+              ref={canvasRef}
+              width={W}
+              height={H}
+              className="h-auto w-full cursor-crosshair rounded"
+              onPointerDown={() => {
+                if (level.kind === "roadHome") gameRef.current.mouseFire = true;
+              }}
+              onPointerUp={() => {
+                gameRef.current.mouseFire = false;
+              }}
+              onPointerLeave={() => {
+                gameRef.current.mouseFire = false;
+              }}
+            />
           </div>
         )}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <p className="max-w-lg text-[11px] leading-4 text-[#b8afa2]">
-            {level.kind === "collect" && "Стрелки или WASD — ходить, собирай звёзды."}
+            {level.kind === "roadHome" && "← → или A D — уклоняйся, Space — стрелять. Сбей все цели."}
             {level.kind === "maze" && "Доведи Ваню до зелёного выхода в правом верхнем углу."}
             {level.kind === "dodge" && "Уклоняйся от метеоров. Продержись нужное время."}
             {level.kind === "quiz" && "Выбери ответ мышью или клавишами 1–3."}
