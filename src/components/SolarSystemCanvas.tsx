@@ -3,6 +3,7 @@ import { PLANETS, PlanetData } from "../data/planets";
 import { calculatePlanetPositions, PlanetRealPosition } from "../utils/planetPositions";
 import { COMETS, CometData } from "../data/comets";
 import { PLANET_MOONS } from "../data/moonsProbes";
+import { usePlanetTextures } from "../hooks/usePlanetTextures";
 
 interface SolarSystemCanvasProps {
   isPlaying: boolean;
@@ -172,6 +173,9 @@ export default function SolarSystemCanvas({
   const panRef = useRef({ x: 0, y: 0 });
   const [cometFocus, setCometFocus] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+  const textures = usePlanetTextures();
+  const texturesRef = useRef(textures);
+  const angleRef = useRef(0);
 
   useEffect(() => {
     zoomRef.current = zoomLevel;
@@ -179,6 +183,9 @@ export default function SolarSystemCanvas({
   useEffect(() => {
     camModeRef.current = cameraMode;
   }, [cameraMode]);
+  useEffect(() => {
+    texturesRef.current = textures;
+  }, [textures]);
 
   const generateStars = useCallback((width: number, height: number) => {
     const stars = [];
@@ -238,6 +245,40 @@ export default function SolarSystemCanvas({
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fillStyle = gradient;
     ctx.fill();
+
+    const texture = texturesRef.current?.[planet.name];
+    const earthRotation = angleRef.current;
+
+    if (texture) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      const texSize = texture.width;
+      const shift = ((earthRotation * 0.02) % 1) * texSize;
+      const drawWidth = Math.max(radius * 3.2, texSize * 0.12);
+      const step = drawWidth - 1;
+
+      for (let offset = -shift - drawWidth; offset < radius * 2 + drawWidth; offset += step) {
+        ctx.drawImage(texture, x - radius + offset, y - radius, drawWidth, radius * 2);
+      }
+
+      const limb = ctx.createRadialGradient(
+        x - radius * 0.25,
+        y - radius * 0.3,
+        radius * 0.1,
+        x,
+        y,
+        radius * 1.05
+      );
+      limb.addColorStop(0, "rgba(255,255,255,0.10)");
+      limb.addColorStop(0.72, "rgba(0,0,0,0)");
+      limb.addColorStop(1, "rgba(0,0,0,0.45)");
+      ctx.fillStyle = limb;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      ctx.restore();
+    }
 
     const sunAng = Math.atan2(sunY - y, sunX - x);
     const shade = ctx.createLinearGradient(
@@ -638,6 +679,7 @@ export default function SolarSystemCanvas({
       if (e.touches.length === 2) {
         pinchDist = distance(e.touches);
         pinchZoom = zoomRef.current;
+        e.preventDefault();
       }
     };
     const onTouchMove = (e: TouchEvent) => {
