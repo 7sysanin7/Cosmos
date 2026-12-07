@@ -1,4 +1,5 @@
 import { VANYA_FACTS } from "./vanya";
+import { MAZE_LOCATIONS } from "./mazeStory";
 
 export type MiniGameKind = "roadHome" | "maze" | "quiz" | "dodge";
 
@@ -12,6 +13,8 @@ export interface LevelConfig {
   /** Скорость/сложность от 1 до 20. */
   difficulty: number;
   factSeed: number;
+  /** Порядковый номер внутри своей игры: 1..20. */
+  step: number;
 }
 
 const KINDS: MiniGameKind[] = ["roadHome", "maze", "quiz", "dodge"];
@@ -54,8 +57,12 @@ export function buildLevels(): LevelConfig[] {
         : 15 + i * 2;
       levels.push({
         index: levels.length + 1,
+        step: i + 1,
         kind,
-        title: `${KIND_TITLES[kind]} · ${planet}`,
+        title:
+          kind === "maze"
+            ? `Дорога через станции · ${MAZE_LOCATIONS[Math.min(MAZE_LOCATIONS.length - 1, i)].name}`
+            : `${KIND_TITLES[kind]} · ${planet}`,
         planet,
         goal,
         difficulty,

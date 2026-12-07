@@ -1,6 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Vanya from "./Vanya";
 import { LevelConfig, factForPlanet } from "../data/miniGameLevels";
+import {
+  MAZE_LOCATIONS,
+  buildMaze,
+  mazeSizeFor,
+  type MazeData,
+} from "../data/mazeStory";
+
+interface LabState {
+  data: MazeData;
+  cell: number;
+  ox: number;
+  oy: number;
+  px: number;
+  py: number;
+}
 
 interface Props {
   level: LevelConfig;
@@ -26,7 +41,6 @@ const quizBank: { q: string; options: string[]; answer: number }[] = [
   { q: "Сколько суток на Земле длится год?", options: ["365", "30", "100"], answer: 0 },
 ];
 
-const FLOOR = "#2c4a6b";
 
 function drawVanya(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number, flip: boolean, frame: number) {
   ctx.save();
@@ -113,6 +127,17 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
   const [quizStep, setQuizStep] = useState(0);
   const [quizRight, setQuizRight] = useState(0);
 
+  /* Сюжет лабиринта: каждый уровень — своя локация, факт открывается на выходе. */
+  const scenario = useMemo(
+    () =>
+      level.kind === "maze"
+        ? MAZE_LOCATIONS[Math.min(MAZE_LOCATIONS.length - 1, Math.max(0, level.step - 1))]
+        : null,
+    [level]
+  );
+  const levelTitle = scenario ? `Дорога через станции · ${scenario.name}` : level.title;
+  const factText = scenario ? scenario.fact : factForPlanet(level.planet, level.factSeed);
+
   const quizList = useMemo(() => {
     const list: typeof quizBank = [];
     for (let i = 0; i < level.goal; i++) {
@@ -130,6 +155,7 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
       t: 0,
       meteors: [] as { x: number; y: number; vx: number; vy: number; r: number }[],
       maze: [] as { x: number; y: number; w: number; h: number }[],
+      lab: null as LabState | null,
       collected: 0,
       targets: [] as any[],
       bullets: [] as any[],
@@ -200,31 +226,25 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
     let raf = 0;
     let last = performance.now();
 
-    const buildMaze = () => {
+    const initMaze = () => {
       const g = gameRef.current;
-      g.maze = [];
-      g.maze.push({ x: 0, y: 0, w: W, h: 28 });
-      g.maze.push({ x: 0, y: H - 28, w: W, h: 28 });
-      g.maze.push({ x: 0, y: 0, w: 28, h: H });
-      g.maze.push({ x: W - 28, y: 0, w: 28, h: H });
-      const cols = 5;
-      const rows = 3;
-      const cw = (W - 56) / cols;
-      const ch = (H - 56) / rows;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if ((r * cols + c + level.index) % 2 === 0) continue;
-          const wide = cw * 0.62;
-          const x = 28 + c * cw + (cw - wide) / 2;
-          const y = 28 + r * ch + ch / 2 - 6;
-          g.maze.push({ x, y, w: wide, h: 12 });
-        }
-      }
-      g.vx = 40;
-      g.vy = H - 40;
+      const size = mazeSizeFor(level.difficulty);
+      const data = buildMaze(size.cols, size.rows, level.step * 7919 + 13);
+      const pad = 16;
+      const cell = Math.min((W - pad * 2) / size.cols, (H - 60 - pad * 2) / size.rows);
+      const ox = (W - cell * size.cols) / 2;
+      const oy = 48 + (H - 60 - cell * size.rows) / 2;
+      g.lab = {
+        data,
+        cell,
+        ox,
+        oy,
+        px: ox + cell / 2,
+        py: oy + cell / 2,
+      };
     };
 
-    if (level.kind === "maze") buildMaze();
+    if (level.kind === "maze") initMaze();
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -251,12 +271,39 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
           const ny = Math.max(62, Math.min(H - 32, g.vy + dy));
 
           if (level.kind === "maze") {
-            const blocked = g.maze.some(
-              (m: any) => nx > m.x - 14 && nx < m.x + m.w + 14 && ny > m.y - 14 && ny < m.y + m.h + 14
-            );
-            if (!blocked) {
-              g.vx = nx;
-              g.vy = ny;
+            const lab = g.lab as LabState;
+            if (!lab) return;
+            const cell = lab.cell;
+            const ox = lab.ox;
+            const oy = lab.oy;
+            const rad = 9;
+            // Движение по осям раздельно, чтобы не застревать в углах
+            const tryAxis = (axis: "x" | "y", delta: number) => {
+              if (!delta) return;
+              const nx = axis === "x" ? lab.px + delta : lab.px;
+              const ny = axis === "y" ? lab.py + delta : lab.py;
+              // клетка под новой позицией с учётом радиуса
+              const cx = Math.floor((nx - ox) / cell);
+              const cy = Math.floor((ny - oy) / cell);
+              if (cx < 0 || cy < 0 || cx >= lab.data.cols || cy >= lab.data.rows) return;
+              const w = lab.data.walls[cy][cx];
+              const localX = nx - ox - cx * cell;
+              const localY = ny - oy - cy * cell;
+              if ((w & 8) && localX < rad) return;
+              if ((w & 2) && localX > cell - rad) return;
+              if ((w & 1) && localY < rad) return;
+              if ((w & 4) && localY > cell - rad) return;
+              if (axis === "x") lab.px = nx;
+              else lab.py = ny;
+            };
+            tryAxis("x", dx);
+            tryAxis("y", dy);
+
+            // Дошли до выхода — поднимаемся в космолёт
+            const ex = ox + lab.data.exit.x * cell + cell / 2;
+            const ey = oy + lab.data.exit.y * cell + cell / 2;
+            if (Math.hypot(lab.px - ex, lab.py - ey) < cell * 0.55) {
+              complete(3);
             }
           } else {
             g.vx = nx;
@@ -375,25 +422,88 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
         ctx.fillRect(sx, sy, 1.6, 1.6);
       }
 
-      if (level.kind === "maze") {
-        ctx.fillStyle = FLOOR;
-        for (const m of g.maze) {
-          ctx.fillStyle = "#3d5a7a";
+      if (level.kind === "maze" && g.lab) {
+        const lab = g.lab as LabState;
+        const loc = MAZE_LOCATIONS[Math.min(MAZE_LOCATIONS.length - 1, Math.max(0, level.step - 1))];
+        const { data, cell, ox, oy } = lab;
+
+        // Пол локации
+        ctx.fillStyle = loc.floor;
+        ctx.fillRect(ox, oy, cell * data.cols, cell * data.rows);
+
+        // Лёгкая сетка пола
+        ctx.strokeStyle = "rgba(255,255,255,0.04)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= data.cols; x++) {
           ctx.beginPath();
-          ctx.roundRect(m.x, m.y, m.w, m.h, 4);
-          ctx.fill();
-          ctx.strokeStyle = "#8fb3d4";
-          ctx.lineWidth = 1.5;
+          ctx.moveTo(ox + x * cell, oy);
+          ctx.lineTo(ox + x * cell, oy + data.rows * cell);
           ctx.stroke();
         }
-        ctx.fillStyle = "#7fb069";
+        for (let y = 0; y <= data.rows; y++) {
+          ctx.beginPath();
+          ctx.moveTo(ox, oy + y * cell);
+          ctx.lineTo(ox + data.cols * cell, oy + y * cell);
+          ctx.stroke();
+        }
+
+        // Выход — шлюз с космолётом
+        const ex = ox + data.exit.x * cell + cell / 2;
+        const ey = oy + data.exit.y * cell + cell / 2;
+        ctx.fillStyle = "rgba(127,176,105,0.22)";
         ctx.beginPath();
-        ctx.roundRect(W - 58, 30, 26, 44, 6);
+        ctx.arc(ex, ey, cell * 0.42, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#f2ede3";
-        ctx.font = "bold 11px system-ui";
-        ctx.textAlign = "center";
-        ctx.fillText("ВЫХОД", W - 45, 56);
+        ctx.fillStyle = loc.accent;
+        ctx.strokeStyle = "#f2ede3";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey - 10);
+        ctx.lineTo(ex + 7, ey + 6);
+        ctx.lineTo(ex, ey + 2);
+        ctx.lineTo(ex - 7, ey + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Стены
+        ctx.strokeStyle = loc.wall;
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        for (let y = 0; y < data.rows; y++) {
+          for (let x = 0; x < data.cols; x++) {
+            const w = data.walls[y][x];
+            const px = ox + x * cell;
+            const py = oy + y * cell;
+            if (w & 1) {
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(px + cell, py);
+              ctx.stroke();
+            }
+            if (w & 8) {
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(px, py + cell);
+              ctx.stroke();
+            }
+            if (x === data.cols - 1 && w & 2) {
+              ctx.beginPath();
+              ctx.moveTo(px + cell, py);
+              ctx.lineTo(px + cell, py + cell);
+              ctx.stroke();
+            }
+            if (y === data.rows - 1 && w & 4) {
+              ctx.beginPath();
+              ctx.moveTo(px, py + cell);
+              ctx.lineTo(px + cell, py + cell);
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Ваня в лабиринте
+        drawVanya(ctx, lab.px, lab.py, 0.62, false, Math.floor(g.t * 6));
       }
 
       if (level.kind === "roadHome") {
@@ -554,7 +664,10 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="atlas-eyebrow">мини-игра · уровень {level.index}</p>
-            <h1 className="atlas-heading text-xl font-bold md:text-2xl">{level.title}</h1>
+            <h1 className="atlas-heading text-xl font-bold md:text-2xl">{levelTitle}</h1>
+            {scenario && (
+              <p className="mt-1 text-[12px] text-[#b8afa2]">{scenario.arrival}</p>
+            )}
           </div>
           <button type="button" onClick={onExit} className="atlas-button">
             ← Назад к уровням
@@ -640,13 +753,30 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
         </div>
 
         <p className="mt-2 text-[11px] text-[#8a8378]">
-          Ваня узнал: {factForPlanet(level.planet, level.factSeed)}
+          {scenario ? (
+            <>
+              <span className="text-[#e8a33d]">Научный факт · {scenario.name}:</span> {factText}{" "}
+              <span className="text-[#5c6b7a]">({scenario.factSource})</span>
+            </>
+          ) : (
+            <>Ваня узнал: {factText}</>
+          )}
         </p>
       </div>
 
       {state === "win" && (
         <div className="pointer-events-none absolute bottom-4 right-4">
-          <Vanya mood="happy" size={130} speech="Уровень пройден! Вот новый факт о космосе." />
+          <Vanya
+            mood="happy"
+            size={130}
+            speech={
+              scenario
+                ? level.index >= 20
+                  ? "Мы дома! Последний факт в копилку прошёл верно."
+                  : `${scenario.exitNote} Факт открыт!`
+                : "Уровень пройден! Вот новый факт о космосе."
+            }
+          />
         </div>
       )}
     </div>
