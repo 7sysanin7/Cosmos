@@ -14,6 +14,7 @@ interface SolarSystemCanvasProps {
   onHoverPlanet: (planet: PlanetData | null) => void;
   useRealPositions: boolean;
   currentDate: Date;
+  seekDate?: Date | null;
 }
 
 export type CameraMode = "top" | "perspective" | "window" | "firstperson";
@@ -155,6 +156,7 @@ export default function SolarSystemCanvas({
   onHoverPlanet,
   useRealPositions,
   currentDate,
+  seekDate,
 }: SolarSystemCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>(0);
@@ -703,8 +705,11 @@ export default function SolarSystemCanvas({
   }, []);
 
   useEffect(() => {
-    simDateRef.current = new Date(currentDate);
-  }, [currentDate]);
+    const target = seekDate ?? currentDate;
+    simDateRef.current = new Date(target);
+    simDaysRef.current = seekDate ? (seekDate.getTime() - currentDate.getTime()) / 86400000 : 0;
+    realPositionsRef.current = calculatePlanetPositions(target);
+  }, [seekDate, currentDate]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

@@ -9,6 +9,7 @@ import QuestPanel from "./components/QuestPanel";
 import EventsPanel from "./components/EventsPanel";
 import Cockpit, { CockpitDest } from "./components/Cockpit";
 import TechHangar from "./components/TechHangar";
+import TimeSlider from "./components/TimeSlider";
 import { PLANETS, PlanetData } from "./data/planets";
 
 type Screen = "cockpit" | "solar" | "galaxy" | "map" | "events" | "astrolabe" | "quest" | "hangar";
@@ -23,6 +24,21 @@ export default function App() {
   const [currentDate] = useState(new Date());
   const [showSun, setShowSun] = useState(false);
   const [clockTime, setClockTime] = useState(new Date());
+  const [seekDate, setSeekDate] = useState<Date | null>(null);
+
+  const dayOffset = seekDate
+    ? Math.round((seekDate.getTime() - currentDate.getTime()) / 86400000)
+    : 0;
+  const shownDate = seekDate ?? clockTime;
+
+  const handleSeekDate = useCallback((date: Date) => {
+    setIsPlaying(false);
+    setSeekDate(date);
+  }, []);
+
+  const handleResetDate = useCallback(() => {
+    setSeekDate(null);
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -130,6 +146,7 @@ export default function App() {
         onHoverPlanet={handleHoverPlanet}
         useRealPositions={useRealPositions}
         currentDate={currentDate}
+        seekDate={seekDate}
       />
 
       {/* Clock - Top Left */}
@@ -137,16 +154,27 @@ export default function App() {
         <div className="flex items-center gap-3">
           <div className="text-2xl">🕐</div>
           <div>
-            <p className="text-lg font-mono font-bold text-white tracking-wider">{formatClock(clockTime)}</p>
-            <p className="text-xs text-gray-400">{formatDate(clockTime)}</p>
+            <p className="text-lg font-mono font-bold text-white tracking-wider">{formatClock(shownDate)}</p>
+            <p className="text-xs text-gray-400">{formatDate(shownDate)}</p>
           </div>
         </div>
         {useRealPositions && (
           <p className="text-[10px] text-indigo-300 mt-1 flex items-center gap-1">
             <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
-            Реальные позиции планет
+            {dayOffset === 0 ? "Реальные позиции планет" : `Перемотка: ${dayOffset > 0 ? "+" : ""}${dayOffset} дн.`}
           </p>
         )}
+      </div>
+
+      <div className="absolute left-4 top-40 z-20 hidden md:block">
+        <TimeSlider
+          value={shownDate}
+          onChange={handleSeekDate}
+          onReset={handleResetDate}
+          enabled={useRealPositions}
+          today={currentDate}
+          dayOffset={dayOffset}
+        />
       </div>
 
       {/* Back to cockpit */}
