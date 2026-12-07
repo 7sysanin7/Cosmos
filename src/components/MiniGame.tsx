@@ -627,7 +627,7 @@ export default function MiniGame({ level, onExit, onComplete }: Props) {
         }
       }
 
-      if (level.kind !== "quiz" && level.kind !== "roadHome") {
+      if (level.kind !== "quiz" && level.kind !== "roadHome" && level.kind !== "maze") {
         drawVanya(ctx, g.vx, g.vy, 1, !!g.flip, Math.floor(g.t * 4));
       }
 
