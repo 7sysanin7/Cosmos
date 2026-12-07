@@ -42,11 +42,35 @@ export default function Cockpit({ onGo }: CockpitProps) {
   const [fuel, setFuel] = useState(82);
 
   useEffect(() => {
-    const t = setInterval(() => {
-      setNow(new Date());
-      setFuel((f) => (f >= 97 ? 78 : f + 0.35));
-    }, 1000);
-    return () => clearInterval(t);
+    let timer: ReturnType<typeof setInterval> | undefined;
+
+    const start = () => {
+      if (timer) return;
+      timer = setInterval(() => {
+        setNow(new Date());
+        setFuel((f) => (f >= 97 ? 78 : f + 0.35));
+      }, 1000);
+    };
+
+    const stop = () => {
+      if (timer) {
+        clearInterval(timer);
+        timer = undefined;
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+
+    if (!document.hidden) start();
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   const stars = useMemo(() => {
