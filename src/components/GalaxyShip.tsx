@@ -141,7 +141,6 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
   const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
   const zoomRef = useRef(zoom);
   const panRef = useRef(pan);
-  const dockedRef = useRef<string | null>(dockedKey);
   const onLandRef = useRef(onLand);
   const lastTapRef = useRef<{ target: Target | null; at: number }>({ target: null, at: 0 });
   const followRef = useRef(false);
@@ -154,8 +153,7 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
   }, [pan]);
   useEffect(() => {
     onLandRef.current = onLand;
-    dockedRef.current = dockedKey;
-  }, [onLand, dockedKey]);
+  }, [onLand]);
 
   useEffect(() => {
     const stars = [];
