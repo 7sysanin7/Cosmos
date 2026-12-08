@@ -14,22 +14,28 @@ interface Props {
 
 const MIN_ZOOM = 0.22;
 const MAX_ZOOM = 4.5;
-const SHIP_SPEED = 130;
 const DOCK_DISTANCE = 9;
+
+/* Физика полёта. Единицы — мировые пиксели карты и секунды. */
+const THRUST_ACCEL = 190;
+const REVERSE_ACCEL = 120;
+const MAX_SPEED = 210;
+const TURN_RATE = 165;
+const DRAG = 0.55;
+const AUTOPILOT_TURN = 200;
 
 interface ShipState {
   x: number;
   y: number;
   heading: number;
   thrust: number;
+  vx: number;
+  vy: number;
+  fuel: number;
 }
 
 function clamp(v: number, a: number, b: number) {
   return Math.max(a, Math.min(b, v));
-}
-
-function easeOut(t: number) {
-  return 1 - Math.pow(1 - t, 2.4);
 }
 
 function revealAt(zoom: number, reveal: number) {
@@ -110,13 +116,26 @@ function pickAt(world: { x: number; y: number }, hitRadius: number): Target | nu
 export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
   const [zoom, setZoom] = useState(0.95);
   const [pan, setPan] = useState(() => ({ x: shipPosition.x, y: shipPosition.y }));
-  const [ship, setShip] = useState<ShipState>(() => ({ x: shipPosition.x, y: shipPosition.y, heading: -90, thrust: 0 }));
+  const [ship, setShip] = useState<ShipState>(() => ({
+    x: shipPosition.x,
+    y: shipPosition.y,
+    heading: -90,
+    thrust: 0,
+    vx: 0,
+    vy: 0,
+    fuel: 1,
+  }));
   const [goal, setGoal] = useState<{ x: number; y: number } | null>(null);
+  const [autopilot, setAutopilot] = useState(false);
+  const [braking, setBraking] = useState(false);
   const [starfield, setStarfield] = useState<{ x: number; y: number; r: number; o: number; d: number }[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const shipRef = useRef<ShipState>(ship);
   const goalRef = useRef<{ x: number; y: number } | null>(null);
+  const autopilotRef = useRef(false);
+  const keysRef = useRef<Set<string>>(new Set());
+  const stickRef = useRef<{ turn: number; thrust: number }>({ turn: 0, thrust: 0 });
   const pointerRef = useRef<{ id: number; startX: number; startY: number; moved: boolean } | null>(null);
   const touchCountRef = useRef(0);
   const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
@@ -155,7 +174,60 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
   const startFlight = useCallback((target: { x: number; y: number }) => {
     goalRef.current = target;
     setGoal(target);
+    autopilotRef.current = true;
+    setAutopilot(true);
+    followRef.current = true;
   }, []);
+
+  const stopFlight = useCallback(() => {
+    goalRef.current = null;
+    setGoal(null);
+    autopilotRef.current = false;
+    setAutopilot(false);
+  }, []);
+
+  /* Клавиатура: стрелки и WASD, включая кириллическую раскладку. */
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (["arrowleft", "arrowright", "arrowup", "arrowdown", "a", "d", "w", "s", "ф", "в", "ц", "ы"].includes(k)) {
+        keysRef.current.add(k);
+        e.preventDefault();
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      keysRef.current.delete(e.key.toLowerCase());
+    };
+    const blur = () => keysRef.current.clear();
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, []);
+
+  /* Виртуальный штурвал для касания: направление от центра задаёт поворот и тягу. */
+  const stickPadRef = useRef<HTMLDivElement>(null);
+  const handleStick = (e: React.PointerEvent) => {
+    const el = stickPadRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const len = Math.hypot(dx, dy);
+    const nx = len > 1 ? dx / len : dx;
+    const ny = len > 1 ? dy / len : dy;
+    stickRef.current = {
+      turn: Math.abs(nx) < 0.16 ? 0 : clamp(nx, -1, 1),
+      thrust: Math.abs(ny) < 0.16 ? 0 : clamp(-ny, -1, 1),
+    };
+  };
+  const releaseStick = () => {
+    stickRef.current = { turn: 0, thrust: 0 };
+  };
 
   const handleSelect = useCallback((target: Target) => {
     /* Один клик сразу открывает карточку: подписи на карте убраны, и прежнее
@@ -270,30 +342,118 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const s = { ...shipRef.current };
-      const g = goalRef.current;
-      const speed = SHIP_SPEED * (dockedRef.current ? 1.7 : 1);
 
-      if (g) {
+      /* Ввод: клавиши и виртуальный стик. */
+      const keys = keysRef.current;
+      const stick = stickRef.current;
+      const keyLeft = keys.has("arrowleft") || keys.has("a") || keys.has("ф");
+      const keyRight = keys.has("arrowright") || keys.has("d") || keys.has("в");
+      const keyUp = keys.has("arrowup") || keys.has("w") || keys.has("ц");
+      const keyDown = keys.has("arrowdown") || keys.has("s") || keys.has("ы");
+
+      let turn = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0) + stick.turn;
+      turn = clamp(turn, -1, 1);
+      let throttle = (keyUp ? 1 : 0) - (keyDown ? 1 : 0) + stick.thrust;
+      throttle = clamp(throttle, -1, 1);
+
+      /* Любой ручной ввод отменяет автопилот. */
+      if ((Math.abs(turn) > 0.1 || Math.abs(throttle) > 0.1) && autopilotRef.current) {
+        autopilotRef.current = false;
+        setAutopilot(false);
+        goalRef.current = null;
+        setGoal(null);
+      }
+
+      const g = goalRef.current;
+      let thrustLevel = 0;
+
+      if (autopilotRef.current && g) {
+        /* Автопилот: разворот к цели, разгон и автоторможение на подлёте. */
         const dx = g.x - s.x;
         const dy = g.y - s.y;
-        const d = Math.hypot(dx, dy);
-        if (d < DOCK_DISTANCE) {
+        const dist = Math.hypot(dx, dy);
+        const want = (Math.atan2(dy, dx) * 180) / Math.PI;
+
+        if (dist < DOCK_DISTANCE) {
           s.x = g.x;
           s.y = g.y;
+          s.vx = 0;
+          s.vy = 0;
           s.thrust = 0;
           goalRef.current = null;
           setGoal(null);
+          autopilotRef.current = false;
+          setAutopilot(false);
+          setBraking(false);
         } else {
-          const step = Math.min(d, speed * easeOut(Math.min(1, d / 110)) * dt);
-          s.x += (dx / d) * step;
-          s.y += (dy / d) * step;
-          s.heading = (Math.atan2(dy, dx) * 180) / Math.PI;
-          s.thrust = 1;
+          /* Плавный доворот по кратчайшей дуге. */
+          let diff = ((want - s.heading + 540) % 360) - 180;
+          const maxTurn = AUTOPILOT_TURN * dt;
+          diff = clamp(diff, -maxTurn, maxTurn);
+          s.heading = (s.heading + diff + 360) % 360;
+
+          /* Тормозной путь: v² / (2a). Приближаемся — сбрасываем газ. */
+          const speedNow = Math.hypot(s.vx, s.vy);
+          const brakeDist = (speedNow * speedNow) / (2 * THRUST_ACCEL * 0.9) + DOCK_DISTANCE * 2.4;
+          const aligned = Math.abs(((want - s.heading + 540) % 360) - 180) < 28;
+
+          if (aligned && dist > brakeDist) {
+            thrustLevel = 1;
+            setBraking(false);
+          } else if (dist <= brakeDist + 30 && speedNow > 6) {
+            /* Тормозим двигателем против движения. */
+            const brakeDir = (Math.atan2(-s.vy, -s.vx) * 180) / Math.PI;
+            let bd = ((brakeDir - s.heading + 540) % 360) - 180;
+            s.heading = (s.heading + clamp(bd, -maxTurn, maxTurn) + 360) % 360;
+            thrustLevel = 1;
+            setBraking(true);
+          } else {
+            thrustLevel = 0;
+            setBraking(false);
+          }
           followRef.current = true;
         }
       } else {
-        s.thrust *= 0.88;
+        /* Ручной полёт: поворот и тяга с инерцией. */
+        s.heading = (s.heading + turn * TURN_RATE * dt + 360) % 360;
+        if (throttle > 0.05) thrustLevel = throttle;
+        else if (throttle < -0.05) thrustLevel = throttle; // реверс
+        setBraking(false);
       }
+
+      /* Скорость: тяга вдоль носа, сопротивление среды, лимит. */
+      const rad = (s.heading * Math.PI) / 180;
+      const ax = Math.cos(rad) * thrustLevel * (thrustLevel > 0 ? THRUST_ACCEL : REVERSE_ACCEL);
+      const ay = Math.sin(rad) * thrustLevel * (thrustLevel > 0 ? THRUST_ACCEL : REVERSE_ACCEL);
+      s.vx += ax * dt;
+      s.vy += ay * dt;
+
+      const dragK = Math.exp(-DRAG * dt);
+      s.vx *= dragK;
+      s.vy *= dragK;
+
+      const sp = Math.hypot(s.vx, s.vy);
+      if (sp > MAX_SPEED) {
+        s.vx = (s.vx / sp) * MAX_SPEED;
+        s.vy = (s.vy / sp) * MAX_SPEED;
+      }
+      if (sp < 0.6 && Math.abs(thrustLevel) < 0.05) {
+        s.vx = 0;
+        s.vy = 0;
+      }
+
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+
+      /* Топливо: расходуется на тяге, медленно восполняется без газа. */
+      if (Math.abs(thrustLevel) > 0.05) {
+        s.fuel = clamp(s.fuel - 0.028 * Math.abs(thrustLevel) * dt, 0, 1);
+      } else {
+        s.fuel = clamp(s.fuel + 0.012 * dt, 0, 1);
+      }
+
+      /* Огонь сопла: тяга либо остаток скорости, чтобы пламя не гасло резко. */
+      s.thrust = clamp(Math.abs(thrustLevel) * (thrustLevel < -0.05 ? 0.55 : 1) + Math.min(0.35, sp / MAX_SPEED * 0.35), 0, 1);
 
       // камера плавно идёт за кораблём, пока тот летит
       if (followRef.current) {
@@ -312,7 +472,13 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
       s.x = clamp(s.x, -lim, lim);
       s.y = clamp(s.y, -lim * 0.75, lim * 0.75);
 
-      if (Math.abs(s.x - shipRef.current.x) > 0.01 || Math.abs(s.y - shipRef.current.y) > 0.01 || Math.abs(s.thrust - shipRef.current.thrust) > 0.01) {
+      if (
+        Math.abs(s.x - shipRef.current.x) > 0.01 ||
+        Math.abs(s.y - shipRef.current.y) > 0.01 ||
+        Math.abs(s.thrust - shipRef.current.thrust) > 0.01 ||
+        Math.abs(s.heading - shipRef.current.heading) > 0.1 ||
+        Math.abs(s.fuel - shipRef.current.fuel) > 0.002
+      ) {
         shipRef.current = s;
         setShip(s);
       }
@@ -774,15 +940,68 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
         </button>
       </div>
 
+      {/* Штурвал: тяга и поворот касанием. На ПК работает клавиатура. */}
+      <div
+        ref={stickPadRef}
+        onPointerDown={(e) => {
+          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+          handleStick(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.buttons || e.pointerType === "touch") handleStick(e);
+        }}
+        onPointerUp={releaseStick}
+        onPointerCancel={releaseStick}
+        onPointerLeave={releaseStick}
+        className="absolute bottom-24 left-4 z-30 flex h-24 w-24 touch-none select-none items-center justify-center rounded-full border border-white/15 bg-black/45 backdrop-blur md:h-28 md:w-28"
+        role="application"
+        aria-label="Штурвал корабля: вверх — тяга, вниз — торможение, влево и вправо — поворот"
+      >
+        <span className="pointer-events-none h-9 w-9 rounded-full border border-amber-300/50 bg-amber-400/15" />
+        <span className="pointer-events-none absolute left-1/2 top-1.5 -translate-x-1/2 text-[9px] text-white/45">газ</span>
+        <span className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] text-white/45">тормоз</span>
+      </div>
+
       <div className="absolute bottom-4 left-4 z-30 rounded-xl border border-white/10 bg-black/55 px-3 py-2 backdrop-blur">
         <p className="text-[10px] leading-relaxed text-stone-300 md:text-[11px]">
-          <b className="text-white">Тап / клик</b> — лететь • <b className="text-white">двойной</b> — посадка
-          <span className="hidden md:inline"> • <b className="text-white">колесо</b> — приближение • <b className="text-white">тяни</b> — сдвиг</span>
+          <b className="text-white">↑ / W</b> — тяга • <b className="text-white">↓ / S</b> — тормоз •{" "}
+          <b className="text-white">← →</b> — поворот
+          <span className="hidden md:inline"> • <b className="text-white">клик по объекту</b> — автопилот</span>
+        </p>
+        <div className="mt-1.5 flex items-center gap-2">
+          <span className="text-[10px] text-stone-400">Топливо</span>
+          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-white/15">
+            <span
+              className="block h-full rounded-full bg-gradient-to-r from-amber-400 to-amber-200 transition-[width] duration-200"
+              style={{ width: `${Math.round(ship.fuel * 100)}%` }}
+            />
+          </span>
+          <span className="text-[10px] text-amber-300">{Math.round(ship.fuel * 100)}%</span>
+        </div>
+        <p className="mt-1 text-[10px] text-stone-400">
+          Скорость <b className="text-white">{Math.round(Math.hypot(ship.vx, ship.vy))}</b> ·{" "}
+          {autopilot ? (
+            <b className={braking ? "text-amber-300" : "text-emerald-300"}>
+              {braking ? "автоторможение" : "автопилот"} — {Math.round(Math.hypot((goal?.x ?? 0) - ship.x, (goal?.y ?? 0) - ship.y))} ед.
+            </b>
+          ) : (
+            <span className="text-stone-400">ручное управление</span>
+          )}
         </p>
         <p className="mt-1 text-[10px] text-amber-300">
           Видно планет: <b className="text-white">{visiblePlanetCount}</b> · масштаб ×{zoom.toFixed(1)}
         </p>
       </div>
+
+      {autopilot && (
+        <button
+          type="button"
+          onClick={stopFlight}
+          className="absolute bottom-4 left-1/2 z-30 -translate-x-1/2 rounded-full border border-amber-300/40 bg-amber-500/15 px-3 py-1.5 text-[11px] text-amber-100 backdrop-blur transition hover:bg-amber-500/25"
+        >
+          ⏹ Остановить автопилот
+        </button>
+      )}
 
       <div className="absolute right-4 top-4 z-30 rounded-xl border border-white/10 bg-black/45 px-3 py-1.5 backdrop-blur">
         <p className="text-[10px] text-stone-400">
